@@ -30,6 +30,12 @@
   let { data, form: formResult }: Props = $props();
 
   const org = $derived(data.org);
+
+  // The add form's roles, in the generated enum's order: Member first, the default.
+  const ROLE_LABELS: Record<MembershipRole, string> = {
+    [MembershipRole.Member]: 'Member',
+    [MembershipRole.Admin]: 'Admin'
+  };
   // The load's rows, with every change a form answered since applied in place: an add, a role
   // change or a removal re-runs no load (./changes.ts). A navigation's new data resets it.
   let memberships = $derived(data.memberships);
@@ -83,8 +89,9 @@
             class="input-field flex-1 rounded-lg border px-3 py-2"
           />
           <select name="role" class="input-field rounded-lg border px-3 py-2">
-            <option value="member">Member</option>
-            <option value="admin">Admin</option>
+            {#each Object.values(MembershipRole) as role (role)}
+              <option value={role}>{ROLE_LABELS[role]}</option>
+            {/each}
           </select>
           <button type="submit" class="btn-primary" disabled={pending}>
             {pending ? 'Adding…' : 'Add'}
