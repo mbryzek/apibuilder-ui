@@ -17,7 +17,7 @@
 import { PUBLIC_VERSION } from '$app/env/public';
 import { MAX_CALLS, type RecordedCall, type ViewRecorder } from './recorder';
 import { encodeLogs, type Attribute, type LogRecordInput } from './otlp';
-import { SERVER_TIMING_NAMES, serverTimingDesc, serverTimingMs, type LoadPhases, type ServerTimings } from './timing';
+import { SERVER_TIMING_NAMES, serverTimingDesc, serverTimingMs, type LoadPhases, type ServerTimings, type SoftPhases } from './timing';
 import { isViewId } from './view';
 
 /** The report door's OTLP logs path, admitted to the report writers alone. */
@@ -36,10 +36,11 @@ export interface ReportTiming {
   /** Every later part rendered; null when the view ended first. */
   finished_ms: number | null;
   /**
-   * Where a hard load's time went (`loadPhases`). Absent from a soft navigation, and from a half a
-   * browser bundle older than the field posted.
+   * Where the view's time went: a hard load's `loadPhases`, a soft navigation's `softPhases`. Absent
+   * from a soft navigation that sent no data request, and from a half a browser bundle older than the
+   * field posted.
    */
-  phases?: LoadPhases;
+  phases?: LoadPhases | SoftPhases;
   /**
    * The allow-listed `Server-Timing` entries of a hard load's document response (`serverTimings`):
    * the session answer, the server's own time, a cold isolate. Absent from a soft navigation, from a
@@ -206,16 +207,22 @@ function sanitizePolls(value: unknown): Record<string, number> {
   return kept;
 }
 
-/** A hard load's posted phases, field by field; null where it posted none. */
-function sanitizePhases(value: unknown): LoadPhases | null {
+/** A view's posted phases, field by field, the fields of its own navigation alone; null where it posted none. */
+function sanitizePhases(value: unknown, navigation: 'hard' | 'soft'): LoadPhases | SoftPhases | null {
   const phases = record(value);
   if (phases === null) return null;
-  return {
-    wait_ms: millis(phases['wait_ms']),
-    connect_ms: millis(phases['connect_ms']),
-    ttfb_ms: millis(phases['ttfb_ms']),
-    render_ms: millis(phases['render_ms'])
-  };
+  const ms = (name: string): number | null => millis(phases[name]);
+  return navigation === 'hard'
+    ? { wait_ms: ms('wait_ms'), connect_ms: ms('connect_ms'), ttfb_ms: ms('ttfb_ms'), render_ms: ms('render_ms') }
+    : { wait_ms: ms('wait_ms'), ttfb_ms: ms('ttfb_ms'), transfer_ms: ms('transfer_ms'), render_ms: ms('render_ms') };
+}
+
+/** The phase attributes, in the order a reader names them: a hard load carries connect, a soft navigation transfer. */
+const PHASE_NAMES = ['wait_ms', 'connect_ms', 'ttfb_ms', 'transfer_ms', 'render_ms'] as const;
+
+function phaseAttributes(phases: LoadPhases | SoftPhases | undefined): [string, number | null | undefined][] {
+  const fields: Partial<Record<(typeof PHASE_NAMES)[number], number | null>> = phases ?? {};
+  return PHASE_NAMES.map((name) => [`screen.phase.${name}`, fields[name]]);
 }
 
 /** A hard load's posted `Server-Timing` entries, the allow-listed names alone; null where it posted none. */
@@ -235,7 +242,7 @@ function sanitizeTiming(value: unknown): ReportTiming | null {
   if (timing === null) return null;
   const navigation = timing['navigation'];
   if (navigation !== 'hard' && navigation !== 'soft') return null;
-  const phases = navigation === 'hard' ? sanitizePhases(timing['phases']) : null;
+  const phases = sanitizePhases(timing['phases'], navigation);
   const server = navigation === 'hard' ? sanitizeServer(timing['server']) : null;
   return {
     navigation,
@@ -308,10 +315,7 @@ export function reportAttributes(stamped: StampedHalf, peaks: PartPeaks): Attrib
     ['screen.show_ms', timing?.show_ms],
     ['screen.inp_ms', timing?.inp_ms],
     ['screen.loaded_ms', timing?.finished_ms],
-    ['screen.phase.wait_ms', timing?.phases?.wait_ms],
-    ['screen.phase.connect_ms', timing?.phases?.connect_ms],
-    ['screen.phase.ttfb_ms', timing?.phases?.ttfb_ms],
-    ['screen.phase.render_ms', timing?.phases?.render_ms],
+    ...phaseAttributes(timing?.phases),
     ...serverAttributes(timing?.server),
     ['screen.client_rtt_ms', stamped.client_rtt_ms],
     ['screen.report.lost', stamped.lost_halves === 0 ? undefined : stamped.lost_halves],

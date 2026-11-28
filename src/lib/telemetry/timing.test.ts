@@ -9,7 +9,8 @@ import {
   interactionToNextPaint,
   loadPhases,
   serverTimings,
-  softNavigationShowMs
+  softNavigationShowMs,
+  softPhases
 } from './timing';
 
 describe('time to show', () => {
@@ -79,6 +80,39 @@ describe('loadPhases', () => {
   it('has no render phase without an LCP, and leaves out the time the document spent hidden', () => {
     const hidden = new HiddenSpans([{ start: 1000, end: 11_000 }]);
     expect(loadPhases(nav, null, hidden, 20_000)).toEqual({ wait_ms: 8700, connect_ms: 240, ttfb_ms: 112, render_ms: null });
+  });
+});
+
+describe('softPhases', () => {
+  it("names where a soft navigation's time went: before its request left, its server, the response's travel, the render", () => {
+    const request = { sentAt: 1_030, responseStart: 1_275, responseEnd: 2_800 };
+    expect(softPhases(1_000, request, 2_955, null, 3_000)).toEqual({ wait_ms: 30, ttfb_ms: 245, transfer_ms: 1_525, render_ms: 155 });
+  });
+
+  it('puts the whole of a navigation in render when the preload it adopted had already answered', () => {
+    const preload = { sentAt: 400, responseStart: 520, responseEnd: 560 };
+    expect(softPhases(1_000, preload, 1_090, null, 1_100)).toEqual({ wait_ms: 0, ttfb_ms: 0, transfer_ms: 0, render_ms: 90 });
+  });
+
+  it('times a preload still in flight from the navigation it became', () => {
+    const preload = { sentAt: 900, responseStart: 1_200, responseEnd: 1_210 };
+    expect(softPhases(1_000, preload, 1_300, null, 1_400)).toEqual({ wait_ms: 0, ttfb_ms: 200, transfer_ms: 10, render_ms: 90 });
+  });
+
+  it('has no transfer for a response that streamed past the view entering, and renders from its first byte', () => {
+    const streamed = { sentAt: 1_010, responseStart: 1_200, responseEnd: 4_000 };
+    expect(softPhases(1_000, streamed, 1_350, null, 5_000)).toEqual({ wait_ms: 10, ttfb_ms: 190, transfer_ms: null, render_ms: 150 });
+  });
+
+  it('has no transfer without a last byte, and leaves out the time the document spent hidden', () => {
+    const hidden = new HiddenSpans([{ start: 1_100, end: 1_150 }]);
+    const request = { sentAt: 1_010, responseStart: 1_300, responseEnd: null };
+    expect(softPhases(1_000, request, 1_400, hidden, 1_500)).toEqual({ wait_ms: 10, ttfb_ms: 240, transfer_ms: null, render_ms: 100 });
+  });
+
+  it('has neither ttfb nor transfer where no response mark was recorded', () => {
+    const request = { sentAt: 1_010, responseStart: null, responseEnd: null };
+    expect(softPhases(1_000, request, 1_400, null, 1_500)).toEqual({ wait_ms: 10, ttfb_ms: null, transfer_ms: null, render_ms: null });
   });
 });
 

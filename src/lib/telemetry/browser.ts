@@ -37,6 +37,12 @@
  *
  * A view of a page no route matched (a 404 or error page) sends no half: it names no screen a budget
  * holds, and the server half skips its request the same way. ISS-170833
+ *
+ * A soft navigation's half carries its phases (`softPhases`) as a hard load's carries its own: the
+ * wrapper keeps when its data request (or the preload it adopted) went out and when its response
+ * began, and the request's resource entry, where the browser kept one, supplies the marks on the wire
+ * and the last byte. A navigation that sent no data request (a route with no server load) carries
+ * none. SMRT-692
  */
 import { browser } from '$app/env';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
@@ -53,9 +59,12 @@ import {
   loadPhases,
   serverTimings,
   softNavigationShowMs,
+  softPhases,
+  type DataRequestMarks,
   type HiddenSpans,
   type InteractionEntry,
   type ServerTimings,
+  type SoftPhases,
   type VisibilityStateEntry
 } from './timing';
 import { TELEMETRY_PATH, isViewId, mintViewId, viewMark } from './view';
@@ -100,6 +109,13 @@ export class BrowserViewRecorder extends ViewRecorder {
   }
 }
 
+/** A data request the wrapper sent: its absolute URL, when `fetch` was called and when its response began. */
+interface DataRequest {
+  url: string;
+  sentAt: number;
+  respondedAt: number | null;
+}
+
 /** One screen view as the browser holds it. */
 interface ViewState {
   recorder: BrowserViewRecorder;
@@ -108,6 +124,10 @@ interface ViewState {
   page: string | null;
   /** Whether a soft navigation has sent its own data request for the page it is entering: it sends one. */
   loadSent: boolean;
+  /** A soft navigation's own data request, or the preload's it adopted; null where it sent none. */
+  request: DataRequest | null;
+  /** The `performance.now()` reading at `afterNavigate`; null before it. */
+  shownAt: number | null;
   showMs: number | null;
   finishedMs: number | null;
   interactions: InteractionEntry[];
@@ -131,12 +151,18 @@ let current: ViewState | null = null;
  * preload and drops it once a navigation commits or an invalidation runs, so this is taken by the
  * navigation to its page, and dropped when a navigation enters its view or a refresh goes out.
  */
-let preloaded: { page: string; view: string } | null = null;
+let preloaded: { page: string; view: string; request: DataRequest } | null = null;
 /** The view a soft navigation is leaving, and its half as of `beforeNavigate`; null once the navigation commits or is cancelled. */
 let leaving: { view: ViewState; half: ReturnType<typeof browserHalfOf> } | null = null;
 const softNav = new VisibleStopwatch();
 let documentHidden: HiddenSpans | null = null;
 let lcpAt: number | null = null;
+/** The latest resource entries of the document's data requests, newest last; an observer keeps them past a full timing buffer. */
+const dataEntries: PerformanceResourceTiming[] = [];
+/** Data request entries kept: enough for the views not yet sent. */
+const MAX_DATA_ENTRIES = 50;
+/** How far a resource entry's start may sit from the `fetch` call it answers and still be that request's. */
+const ENTRY_SLACK_MS = 50;
 
 /**
  * The document's interaction count so far (`performance.interactionCount`, Chromium); null where the
@@ -160,14 +186,16 @@ function interactionsSince(view: ViewState): number | null {
 function newView(id: string, route: string | null, url: URL | null, navigation: 'hard' | 'soft', startedAt: number): ViewState {
   const count = interactionCount();
   const page = url === null ? null : pageOf(url.pathname, url.search);
-  const adopted = navigation === 'soft' && page !== null && preloaded?.page === page ? preloaded.view : null;
+  const adopted = navigation === 'soft' && page !== null && preloaded?.page === page ? preloaded : null;
   if (adopted !== null) preloaded = null;
   return {
-    recorder: new BrowserViewRecorder(adopted ?? id, route, { side: 'browser', startedAt, origin: location.origin }),
+    recorder: new BrowserViewRecorder(adopted?.view ?? id, route, { side: 'browser', startedAt, origin: location.origin }),
     navigation,
     page,
     // A view that adopted a preload's id has its load: the preload SvelteKit reuses.
     loadSent: adopted !== null,
+    request: adopted?.request ?? null,
+    shownAt: null,
     showMs: null,
     finishedMs: null,
     interactions: [],
@@ -204,9 +232,42 @@ export function timingOf(view: ViewState, now: number): ReportTiming {
     show_ms: show,
     inp_ms: interactionToNextPaint(view.interactions, interactionsSince(view)),
     finished_ms: view.finishedMs,
-    ...(nav === undefined ? {} : { phases: loadPhases(nav, lcpAt, documentHidden, now) }),
+    ...(nav === undefined ? softPhasesOf(view, now) : { phases: loadPhases(nav, lcpAt, documentHidden, now) }),
     ...serverOf(nav)
   };
+}
+
+/** A mark the browser recorded, or null for the zero it reads where it recorded none. */
+function recorded(mark: number | undefined): number | null {
+  return mark !== undefined && mark > 0 ? mark : null;
+}
+
+/** The resource entry of `request`: the one of its URL whose start sits nearest the `fetch` call, within `ENTRY_SLACK_MS`. */
+function entryOf(request: DataRequest): PerformanceResourceTiming | undefined {
+  let best: PerformanceResourceTiming | undefined;
+  for (const entry of dataEntries) {
+    const off = Math.abs(entry.startTime - request.sentAt);
+    if (entry.name === request.url && off <= ENTRY_SLACK_MS && (best === undefined || off < Math.abs(best.startTime - request.sentAt))) {
+      best = entry;
+    }
+  }
+  return best;
+}
+
+/** The marks of a data request: its resource entry's where the browser kept one, else the wrapper's own. */
+export function marksOf(request: DataRequest, entry: PerformanceResourceTiming | undefined): DataRequestMarks {
+  return {
+    sentAt: recorded(entry?.requestStart) ?? entry?.startTime ?? request.sentAt,
+    responseStart: recorded(entry?.responseStart) ?? request.respondedAt,
+    responseEnd: recorded(entry?.responseEnd)
+  };
+}
+
+/** The `phases` field a soft navigation's timing carries: none where it sent no data request or showed nothing to time. */
+function softPhasesOf(view: ViewState, now: number): { phases?: SoftPhases } {
+  if (view.request === null || view.shownAt === null || view.showMs === null) return {};
+  const marks = marksOf(view.request, entryOf(view.request));
+  return { phases: softPhases(view.recorder.startedAt, marks, view.shownAt, documentHidden, now) };
 }
 
 /** The `server` field a hard load's timing carries: the allow-listed `Server-Timing` entries of its document, where it sent any. */
@@ -283,7 +344,7 @@ export function dataRequestPage(input: RequestInfo | URL): string | null {
  * still moving over the link it clicked, a tap, a second link to the page), since a navigation's
  * load is no preload a later one could reuse: it names none of the browser's views either. ISS-82768
  */
-function currentMark(input: RequestInfo | URL): string | null {
+function currentMark(input: RequestInfo | URL): Marked | null {
   const view = current;
   if (view === null) return null;
   const navigating = view.navigation === 'soft' && view.recorder.enteredAt === null;
@@ -292,10 +353,24 @@ function currentMark(input: RequestInfo | URL): string | null {
   if (navigating && loads !== null) {
     if (view.loadSent) return null;
     view.loadSent = true;
+    view.request = dataRequest(input);
+    return { mark: viewMark(view.recorder.view, true), request: view.request };
   }
   // A refresh drops SvelteKit's preload, so a navigation after it loads afresh.
   if (!navigating && loads !== null) preloaded = null;
-  return viewMark(view.recorder.view, navigating);
+  return { mark: viewMark(view.recorder.view, navigating), request: null };
+}
+
+/** The header value a request names, and the data request whose response the wrapper times; null where none is timed. */
+interface Marked {
+  mark: string;
+  request: DataRequest | null;
+}
+
+/** A data request about to go out, sent now. */
+function dataRequest(input: RequestInfo | URL): DataRequest {
+  const request = typeof Request !== 'undefined' && input instanceof Request ? input : null;
+  return { url: new URL(request?.url ?? String(input), location.href).href, sentAt: performance.now(), respondedAt: null };
 }
 
 /**
@@ -304,12 +379,25 @@ function currentMark(input: RequestInfo | URL): string | null {
  * route it loads, kept as the last preload for a navigation to its page to adopt. Null before the
  * report is registered.
  */
-function preloadMark(input: RequestInfo | URL): string | null {
+function preloadMark(input: RequestInfo | URL): Marked | null {
   const loads = dataRequestPage(input);
   if (current === null || loads === null) return null;
   const view = mintViewId();
-  preloaded = { page: loads, view };
-  return viewMark(view, true);
+  preloaded = { page: loads, view, request: dataRequest(input) };
+  return { mark: viewMark(view, true), request: preloaded.request };
+}
+
+/** `response`, noting on `request` when it began; the promise the caller gets is the one `fetch` returned. */
+function timed(response: Promise<Response>, request: DataRequest | null): Promise<Response> {
+  if (request !== null) {
+    void response.then(
+      () => {
+        request.respondedAt ??= performance.now();
+      },
+      () => undefined
+    );
+  }
+  return response;
 }
 
 /**
@@ -321,12 +409,12 @@ function wrapFetch(): void {
   const native = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     try {
-      const mark = namesView(input, init) ? (currentMark(input) ?? preloadMark(input)) : null;
-      if (mark !== null) {
+      const marked = namesView(input, init) ? (currentMark(input) ?? preloadMark(input)) : null;
+      if (marked !== null) {
         const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
         if (!headers.has(VIEW_HEADER)) {
-          headers.set(VIEW_HEADER, mark);
-          return native(input, { ...init, headers });
+          headers.set(VIEW_HEADER, marked.mark);
+          return timed(native(input, { ...init, headers }), marked.request);
         }
       }
     } catch {
@@ -388,6 +476,16 @@ function registerDocument(endpoint: string): void {
   observe('largest-contentful-paint', (entries) => {
     const last = entries.at(-1);
     if (last !== undefined) lcpAt = last.startTime;
+  });
+  observe('resource', (entries) => {
+    try {
+      for (const entry of entries as PerformanceResourceTiming[]) {
+        if (dataRequestPage(entry.name) !== null) dataEntries.push(entry);
+      }
+      dataEntries.splice(0, Math.max(0, dataEntries.length - MAX_DATA_ENTRIES));
+    } catch {
+      // A soft navigation without its entry times itself from the wrapper's marks.
+    }
   });
   observe(
     'event',
@@ -484,7 +582,8 @@ export function registerScreenReport(options: ScreenReportOptions): void {
     if (view === null) return;
     sendLeaving(endpoint);
     view.recorder.enteredAt = view.recorder.elapsed();
-    if (type !== 'enter') view.showMs = softNavigationShowMs(softNav.elapsed(performance.now()));
+    view.shownAt = performance.now();
+    if (type !== 'enter') view.showMs = softNavigationShowMs(softNav.elapsed(view.shownAt));
     watchFinished(view);
   });
 }

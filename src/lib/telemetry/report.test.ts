@@ -59,12 +59,14 @@ describe('sanitizeBrowserHalf', () => {
     expect(half?.calls).toEqual([call('load', { status: null, end_ms: null })]);
   });
 
-  it("keeps a hard load's phases, and none a soft navigation posts", () => {
-    const phases = { wait_ms: 18_700, connect_ms: 240, ttfb_ms: 112, render_ms: 380 };
+  it("keeps a hard load's phases and a soft navigation's, each its own navigation's fields alone", () => {
+    const phases = { wait_ms: 18_700, connect_ms: 240, ttfb_ms: 112, transfer_ms: 90, render_ms: 380 };
     const hard = { ...browserHalf, timing: { ...browserHalf.timing, navigation: 'hard', phases: { ...phases, render_ms: -1, extra: 1 } } };
-    expect(sanitizeBrowserHalf(hard)?.timing?.phases).toEqual({ ...phases, render_ms: null });
-    expect(sanitizeBrowserHalf({ ...browserHalf, timing: { ...browserHalf.timing, phases } })?.timing).not.toHaveProperty('phases');
+    expect(sanitizeBrowserHalf(hard)?.timing?.phases).toEqual({ wait_ms: 18_700, connect_ms: 240, ttfb_ms: 112, render_ms: null });
+    const soft = sanitizeBrowserHalf({ ...browserHalf, timing: { ...browserHalf.timing, phases: { ...phases, extra: 1 } } });
+    expect(soft?.timing?.phases).toEqual({ wait_ms: 18_700, ttfb_ms: 112, transfer_ms: 90, render_ms: 380 });
     expect(sanitizeBrowserHalf({ ...hard, timing: { ...hard.timing, phases: undefined } })?.timing).not.toHaveProperty('phases');
+    expect(sanitizeBrowserHalf(browserHalf)?.timing).not.toHaveProperty('phases');
   });
 
   it("keeps a hard load's allow-listed server timings, field by field, and none a soft navigation posts", () => {
@@ -187,6 +189,32 @@ describe('the record monitoring reads', () => {
     const attributes = reportAttributes({ ...browser, app: 'account', repo: 'playbook-systems/account' }, peaksOfCalls(browser));
     const phases = Object.fromEntries(attributes.filter((a) => a.key.startsWith('screen.phase.')).map((a) => [a.key, a.value]));
     expect(phases).toEqual({ 'screen.phase.wait_ms': 18_700, 'screen.phase.connect_ms': 240, 'screen.phase.ttfb_ms': 112 });
+  });
+
+  it("carries a soft navigation's phases, transfer in place of connect", () => {
+    const browser: ReportHalf = {
+      half: 'browser',
+      view: VIEW,
+      route: '/videos/[id]',
+      calls: [],
+      dropped_calls: 0,
+      polls: {},
+      timing: {
+        navigation: 'soft',
+        show_ms: 1955,
+        inp_ms: null,
+        finished_ms: null,
+        phases: { wait_ms: 30, ttfb_ms: 245, transfer_ms: 1_525, render_ms: 155 }
+      }
+    };
+    const attributes = reportAttributes({ ...browser, app: 'smrt', repo: 'playbook-systems/smrt' }, peaksOfCalls(browser));
+    const phases = Object.fromEntries(attributes.filter((a) => a.key.startsWith('screen.phase.')).map((a) => [a.key, a.value]));
+    expect(phases).toEqual({
+      'screen.phase.wait_ms': 30,
+      'screen.phase.ttfb_ms': 245,
+      'screen.phase.transfer_ms': 1_525,
+      'screen.phase.render_ms': 155
+    });
   });
 
   it("carries a hard load's server timings as screen.server attributes, each only where the entry carried it", () => {

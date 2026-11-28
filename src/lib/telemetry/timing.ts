@@ -195,6 +195,62 @@ export function loadPhases(nav: PhaseEntry, lcpAt: number | null, hidden: Hidden
   };
 }
 
+/**
+ * A soft navigation's own data request (`__data.json`, or the preload SvelteKit reused as its load),
+ * each mark on the `performance.now()` clock: when it went on the wire, its first byte and its last.
+ * A mark is null where neither the request's resource entry nor the `fetch` that sent it recorded it.
+ */
+export interface DataRequestMarks {
+  sentAt: number;
+  responseStart: number | null;
+  responseEnd: number | null;
+}
+
+/**
+ * Where a soft navigation's time went, so a slow one names its slow hop as a hard load does
+ * (`LoadPhases`). Each is a visible duration in milliseconds over `beforeNavigate` to
+ * `afterNavigate`, a mark before the navigation began read as its start, so a preload that had
+ * already answered puts the whole of it in render; null where a mark is missing.
+ *
+ * - `wait_ms`: `beforeNavigate` to the data request going on the wire: the browser's own work and
+ *   its queue before the request left.
+ * - `ttfb_ms`: the request to its first byte: the server's load and the round trip.
+ * - `transfer_ms`: the first byte to the last: the response travelling back. Null where the last
+ *   byte came after the view was entered, a response that streamed its later parts, since the
+ *   navigation went on once its first part arrived.
+ * - `render_ms`: the data in hand (the last byte, or the first for a streamed response) to
+ *   `afterNavigate`: the universal loads and the swap of components.
+ */
+export interface SoftPhases {
+  wait_ms: number | null;
+  ttfb_ms: number | null;
+  transfer_ms: number | null;
+  render_ms: number | null;
+}
+
+/** A soft navigation's phases between `startedAt` and `enteredAt`, each less the time the document spent hidden inside it. */
+export function softPhases(
+  startedAt: number,
+  request: DataRequestMarks,
+  enteredAt: number,
+  hidden: HiddenSpans | null,
+  now: number
+): SoftPhases {
+  const within = (mark: number | null): number | null => (mark === null ? null : Math.min(Math.max(mark, startedAt), enteredAt));
+  const phase = (start: number | null, end: number | null): number | null =>
+    start === null || end === null || end < start ? null : clamp(end - start - (hidden?.within({ start, end }, now) ?? 0));
+  const sent = within(request.sentAt);
+  const first = within(request.responseStart);
+  const streamed = request.responseEnd !== null && request.responseEnd > enteredAt;
+  const last = streamed ? null : within(request.responseEnd);
+  return {
+    wait_ms: phase(startedAt, sent),
+    ttfb_ms: phase(sent, first),
+    transfer_ms: phase(first, last),
+    render_ms: phase(last ?? first, enteredAt)
+  };
+}
+
 /** A `Server-Timing` entry on the navigation entry (`PerformanceServerTiming`), as far as `serverTimings` reads it. */
 export interface ServerTimingEntry {
   name: string;
