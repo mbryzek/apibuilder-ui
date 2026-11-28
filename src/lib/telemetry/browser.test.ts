@@ -403,6 +403,79 @@ describe('a soft navigation', () => {
     expect((halves[1]?.['timing'] as Record<string, unknown>)['show_ms']).toBeNull();
   });
 
+  it("carries its phases from its data request's resource entry, where the browser kept one", async () => {
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    clock = 1000;
+    navigate({ type: 'link' });
+    clock = 1030;
+    await headerOf('/other/__data.json');
+    const url = new URL('/other/__data.json', location.href).href;
+    FakeObserver.byType.get('resource')?.deliver([
+      { name: new URL('/script.js', location.href).href, startTime: 1030, requestStart: 1031, responseStart: 1040, responseEnd: 1050 },
+      { name: url, startTime: 1030, requestStart: 1031, responseStart: 1275, responseEnd: 2800 }
+    ]);
+    clock = 2955;
+    after?.({ type: 'link' });
+    hide();
+    const halves = await sent();
+    expect(halves[1]).toMatchObject({
+      timing: { navigation: 'soft', show_ms: 1955, phases: { wait_ms: 31, ttfb_ms: 244, transfer_ms: 1525, render_ms: 155 } }
+    });
+  });
+
+  it('times its data request from the fetch that sent it where the browser kept no entry', async () => {
+    let respond: () => void = () => {};
+    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (respond = () => resolve(new Response('{}')))));
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    clock = 1000;
+    navigate({ type: 'link' });
+    clock = 1020;
+    const pending = window.fetch('/other/__data.json');
+    clock = 1300;
+    respond();
+    await pending;
+    clock = 1400;
+    after?.({ type: 'link' });
+    hide();
+    const halves = await sent();
+    expect(halves[1]).toMatchObject({ timing: { phases: { wait_ms: 20, ttfb_ms: 280, transfer_ms: null, render_ms: 100 } } });
+  });
+
+  it('puts the whole of its time in render when the preload it adopted had already answered', async () => {
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    clock = 400;
+    const preload = markedId(await headerOf('/other/__data.json'));
+    const url = new URL('/other/__data.json', location.href).href;
+    FakeObserver.byType.get('resource')?.deliver([{ name: url, startTime: 400, requestStart: 401, responseStart: 520, responseEnd: 560 }]);
+    clock = 1000;
+    navigate({ type: 'link' });
+    clock = 1090;
+    after?.({ type: 'link' });
+    hide();
+    const halves = await sent();
+    expect(halves[1]).toMatchObject({ view: preload, timing: { phases: { wait_ms: 0, ttfb_ms: 0, transfer_ms: 0, render_ms: 90 } } });
+  });
+
+  it('carries no phases where it sent no data request', async () => {
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    clock = 1000;
+    navigate({ type: 'link' });
+    clock = 1200;
+    after?.({ type: 'link' });
+    hide();
+    const halves = await sent();
+    expect(halves[1]).toMatchObject({ timing: { navigation: 'soft', show_ms: 200 } });
+    expect(halves[1]?.['timing']).not.toHaveProperty('phases');
+  });
+
   it("keeps the navigation's own load as load, and books a re-run after entry as a refresh tick", async () => {
     const { browser, context } = await load();
     browser.registerScreenReport({ view: VIEW });
