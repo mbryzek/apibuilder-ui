@@ -53,7 +53,7 @@
             {#snippet children(pending)}
               <div>
                 <select name="visibility" class="input-field w-full" value={application.visibility}>
-                  {#each OFFERED_VISIBILITIES as v}
+                  {#each OFFERED_VISIBILITIES as v (v)}
                     <option value={v}>{v}</option>
                   {/each}
                 </select>

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { PublicSession } from '#lib/session.ts';
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import AppSidebar from '#lib/components/AppSidebar.svelte';
@@ -18,7 +17,6 @@
       version: { version: string };
       service: Service;
       generators: Promise<SidebarGenerators>;
-      session?: PublicSession;
     };
     children: Snippet;
   }

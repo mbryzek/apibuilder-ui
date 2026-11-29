@@ -40,7 +40,9 @@
           <dt class="text-ab-gray text-sm font-semibold">Attributes</dt>
           <dd>
             <ul class="text-ab-dark-blue list-inside list-disc">
-              {#each gen.attributes as attr}
+              <!-- Read-only strings free to repeat, so position is their identity. -->
+              <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
+              {#each gen.attributes as attr, i (i)}
                 <li>{attr}</li>
               {/each}
             </ul>

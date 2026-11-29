@@ -811,18 +811,18 @@ model added: shipped_order_form`}
                 for more authentication methods.
               </p>
 
-              <CodeBlock class="mt-2 mb-2" code={`class Client(apiUrl: String, apiToken: scala.Option[String] = None)`} />
+              <CodeBlock class="mt-2 mb-2" code="class Client(apiUrl: String, apiToken: scala.Option[String] = None)" />
 
               <p class="ml-6">is now</p>
 
               <CodeBlock
                 class="mt-2 mb-2"
-                code={`class Client(apiUrl: String, auth: scala.Option[io.apibuilder.api.v0.Authorization] = None)`}
+                code="class Client(apiUrl: String, auth: scala.Option[io.apibuilder.api.v0.Authorization] = None)"
               />
 
               <p class="ml-6">In order to use a token, create an instance of basic authorization with:</p>
 
-              <CodeBlock class="mt-2" code={`io.apibuilder.api.v0.Authorization.Basic("token")`} />
+              <CodeBlock class="mt-2" code="io.apibuilder.api.v0.Authorization.Basic(&quot;token&quot;)" />
             </li>
 
             <li>
@@ -961,7 +961,7 @@ model added: shipped_order_form`}
                 automatically create a namespace for each major version by following the format:
               </p>
 
-              <CodeBlock class="mt-2 mb-2" code={`[organization namespace].[formatted service name].[major version number]`} />
+              <CodeBlock class="mt-2 mb-2" code="[organization namespace].[formatted service name].[major version number]" />
 
               <p class="ml-6">
                 The service name is converted to a namespace by converting to lower case, under score separated (converting from camel case
@@ -1373,7 +1373,7 @@ puts domain.copy(:name => "bryzek.com").name
             <li>
               Simple command line validation of api.json files! To validate a file, you can now use a public REST endpoint:
 
-              <CodeBlock class="mt-2" code={`curl -XPOST -d @./api.json http://api.apibuilder.me/validations`} />
+              <CodeBlock class="mt-2" code="curl -XPOST -d @./api.json http://api.apibuilder.me/validations" />
             </li>
             <li>
               Organization metadata now part of settings - To access, visit https://app.apibuilder.io, click on your organization, click on
@@ -1590,7 +1590,7 @@ puts domain.copy(:name => "bryzek.com").name
               </p>
               <CodeBlock
                 class="mt-2"
-                code={`Client.new(url, :authorization => Xyz::HttpClient::Authorization.basic(username, password=nil))`}
+                code="Client.new(url, :authorization => Xyz::HttpClient::Authorization.basic(username, password=nil))"
               />
             </li>
           </ul>

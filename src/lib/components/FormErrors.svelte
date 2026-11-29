@@ -21,7 +21,9 @@
 
 {#if errors.length > 0}
   <Banner class={className}>
-    {#each errors as error}
+    <!-- Messages from one response, holding no row state and free to repeat, so position is their identity. -->
+    <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
+    {#each errors as error, i (i)}
       <p class="text-sm">{error.message}</p>
     {/each}
   </Banner>

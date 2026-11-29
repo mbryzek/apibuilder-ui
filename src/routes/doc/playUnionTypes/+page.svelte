@@ -81,9 +81,9 @@
 
     <p class="text-ab-dark-blue mb-2">Example serializations:</p>
 
-    <CodeBlock class="mb-4" code={`"latest"`} />
+    <CodeBlock class="mb-4" code="&quot;latest&quot;" />
 
-    <CodeBlock class="mb-4" code={`"2026-03-30T12:00:00.000Z"`} />
+    <CodeBlock class="mb-4" code="&quot;2026-03-30T12:00:00.000Z&quot;" />
 
     <p class="text-ab-dark-blue mb-4">
       In Scala, this generates a sealed trait with case objects for literals and wrapper case classes for primitives:

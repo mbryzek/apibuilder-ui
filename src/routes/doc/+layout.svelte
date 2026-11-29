@@ -40,7 +40,7 @@
       >
 
       <ul id="doc-nav-list" class="{mobileNavOpen ? 'block' : 'hidden'} space-y-1 md:block">
-        {#each navItems as item}
+        {#each navItems as item (item.href)}
           <li>
             <a
               href={item.href}

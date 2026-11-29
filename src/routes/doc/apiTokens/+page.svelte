@@ -53,7 +53,7 @@
     <SectionHeading badge="3">Verify Your Token</SectionHeading>
     <div class="card">
       <p class="text-ab-dark-blue mb-3">Confirm your token works by fetching your organization:</p>
-      <CodeBlock class="mb-3" code={`curl -u API_TOKEN: https://api.apibuilder.io/<your-org-key>`} />
+      <CodeBlock class="mb-3" code="curl -u API_TOKEN: https://api.apibuilder.io/<your-org-key>" />
       <p class="text-ab-dark-blue text-sm">You should see your private applications in the response.</p>
     </div>
   </div>
