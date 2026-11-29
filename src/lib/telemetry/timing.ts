@@ -4,7 +4,7 @@
  * document. `browser.ts` holds the observers that feed it.
  *
  * - Time to show: LCP for a hard load, timed from the document's own request, less the time the
- *   document spent hidden, and none where the browser recorded no network marks to time it from; for a soft navigation, which has no LCP, `beforeNavigate` to
+ *   document spent hidden or prerendering, and none where the browser recorded no network marks to time it from; for a soft navigation, which has no LCP, `beforeNavigate` to
  *   `afterNavigate` less the time the tab spent hidden. A soft navigation that loaded nothing has
  *   no time to show at all, never a zero.
  * - INP: the slowest interaction of the view, skipping one per fifty interactions, as the metric
@@ -15,7 +15,9 @@
  * THE HIDDEN-TIME ACCOUNTING came from the retired `pageTiming.ts` (`sveltekit/page-timing`) and
  * now lives only here. A backgrounded tab is throttled and its navigation suspended, so the wall
  * clock across it measures a wait no person sat through; a hard load's totals and a soft
- * navigation's both subtract it.
+ * navigation's both subtract it. A prerendered document (the address bar's or a speculation rule's)
+ * loads before anybody asked for it and paints when it is shown, so a hard load's time before its
+ * `activationStart` is subtracted the same way (`unseenMs`).
  */
 
 /** A half-open [start, end) window on the `performance.now()` clock. */
@@ -72,8 +74,13 @@ export class HiddenSpans {
 
   /** Hidden time inside `window`, read at `now`: a stretch still running counts up to it. */
   within(window: Span, now: number): number {
+    return busyMs(this.spans(now), window);
+  }
+
+  /** Every hidden stretch, read at `now`: a stretch still running ends at it. */
+  spans(now: number): Span[] {
     const open = this.hiddenSince === null ? [] : [{ start: this.hiddenSince, end: now }];
-    return busyMs([...this.closed, ...open], window);
+    return [...this.closed, ...open];
   }
 }
 
@@ -139,6 +146,22 @@ export function busyMs(spans: Span[], window: Span): number {
 export interface DocumentEntry {
   startTime: number;
   fetchStart: number;
+  /** When a prerendered document was shown; 0 or absent for one that was not prerendered. */
+  activationStart?: number;
+}
+
+/**
+ * The time inside `window` nobody saw the document: the stretches it spent hidden and, for a
+ * prerendered one, everything before its `activationStart`, counted once where they overlap. The
+ * address bar prerenders a url it is confident will be entered, so a document can have fetched and
+ * finished loading long before it is shown, and its LCP is the paint at activation; timed from its
+ * own start it would bill the typing as the screen's render. ISS-192772
+ */
+export function unseenMs(nav: DocumentEntry, hidden: HiddenSpans | null, window: Span, now: number): number {
+  const hiddenSpans = hidden?.spans(now) ?? [];
+  const activation = nav.activationStart ?? 0;
+  const prerendered = activation > nav.startTime ? [{ start: nav.startTime, end: activation }] : [];
+  return busyMs([...hiddenSpans, ...prerendered], window);
 }
 
 /**
@@ -181,12 +204,12 @@ export interface LoadPhases {
   render_ms: number | null;
 }
 
-/** A hard load's phases, each less the time the document spent hidden inside it. */
+/** A hard load's phases, each less the time inside it nobody saw the document (`unseenMs`). */
 export function loadPhases(nav: PhaseEntry, lcpAt: number | null, hidden: HiddenSpans | null, now: number): LoadPhases {
   // A mark the browser did not record reads 0; the navigation start and `fetchStart` are always recorded.
   const recorded = (mark: number): number | null => (mark > 0 ? mark : null);
   const phase = (start: number | null, end: number | null): number | null =>
-    start === null || end === null || end < start ? null : clamp(end - start - (hidden?.within({ start, end }, now) ?? 0));
+    start === null || end === null || end < start ? null : clamp(end - start - unseenMs(nav, hidden, { start, end }, now));
   return {
     wait_ms: phase(nav.startTime, nav.fetchStart),
     connect_ms: phase(recorded(nav.domainLookupStart), recorded(nav.connectEnd)),
@@ -314,7 +337,8 @@ export interface ShowEntry extends DocumentEntry {
 
 /**
  * A hard load's time to show: its largest contentful paint, from the document's own start
- * (`documentStart`), less the hidden time inside. Null, an absent number and never a zero, where
+ * (`documentStart`), less the time inside it nobody saw the document: hidden, or prerendering
+ * before its activation (`unseenMs`). Null, an absent number and never a zero, where
  * the browser reported no LCP (Safari before 26, a page painting nothing contentful), and where it
  * recorded no `responseStart`: an entry without network marks (Safari, reached through a
  * cross-origin redirect) reads `fetchStart` 0 too, so the document's own start is unknown and timing
@@ -324,7 +348,7 @@ export function hardLoadShowMs(lcpAt: number | null, nav: ShowEntry, hidden: Hid
   if (lcpAt === null || nav.responseStart <= 0) return null;
   const start = documentStart(nav);
   if (lcpAt < start) return null;
-  return clamp(lcpAt - start - (hidden?.within({ start, end: lcpAt }, now) ?? 0));
+  return clamp(lcpAt - start - unseenMs(nav, hidden, { start, end: lcpAt }, now));
 }
 
 /**
