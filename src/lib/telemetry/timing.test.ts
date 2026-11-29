@@ -10,7 +10,8 @@ import {
   loadPhases,
   serverTimings,
   softNavigationShowMs,
-  softPhases
+  softPhases,
+  unseenMs
 } from './timing';
 
 describe('time to show', () => {
@@ -53,6 +54,18 @@ describe('time to show', () => {
     expect(softNavigationShowMs(6.6)).toBe(7);
   });
 
+  it('is timed from activation for a prerendered document, which loaded before anybody asked for it', () => {
+    const prerendered = { startTime: 0, fetchStart: 2, responseStart: 556, activationStart: 29_700 };
+    expect(hardLoadShowMs(30_184, prerendered, null, 31_000)).toBe(484);
+  });
+
+  it('counts a hidden stretch inside the prerender once', () => {
+    const hidden = new HiddenSpans([{ start: 0, end: 10_000 }]);
+    const prerendered = { startTime: 0, fetchStart: 0, responseStart: 80, activationStart: 29_700 };
+    expect(unseenMs(prerendered, hidden, { start: 0, end: 30_000 }, 31_000)).toBe(29_700);
+    expect(unseenMs({ startTime: 0, fetchStart: 0, activationStart: 0 }, hidden, { start: 0, end: 30_000 }, 31_000)).toBe(10_000);
+  });
+
   it('bills a document opened out of sight from its first byte as hidden', () => {
     expect(hiddenSpansAtRegistration(500, true, null, 80).within({ start: 0, end: 500 }, 500)).toBe(420);
   });
@@ -75,6 +88,11 @@ describe('loadPhases', () => {
   it('is zero for a navigation nothing led to, over a reused connection', () => {
     const direct = { startTime: 0, fetchStart: 0, domainLookupStart: 0, connectEnd: 0, requestStart: 4, responseStart: 90 };
     expect(loadPhases(direct, 300, null, 400)).toEqual({ wait_ms: 0, connect_ms: null, ttfb_ms: 86, render_ms: 210 });
+  });
+
+  it('puts nothing of a prerendered document before its activation in any phase', () => {
+    const prerendered = { ...nav, activationStart: 29_700 };
+    expect(loadPhases(prerendered, 30_184, null, 31_000)).toEqual({ wait_ms: 0, connect_ms: 0, ttfb_ms: 0, render_ms: 484 });
   });
 
   it('has no render phase without an LCP, and leaves out the time the document spent hidden', () => {
