@@ -590,6 +590,61 @@ describe('a soft navigation', () => {
     link.remove();
   });
 
+  it('times a row-link row click taking over a pending navigation from that click, a click on a control in it being no ask', async () => {
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    const row = document.createElement('tr');
+    row.setAttribute('data-row-link', '');
+    const cell = document.createElement('td');
+    const control = document.createElement('button');
+    row.append(cell, control);
+    const click = (extra: Record<string, unknown> = {}): Event =>
+      ({ type: 'click', isTrusted: true, button: 0, target: cell, defaultPrevented: true, ...extra }) as unknown as Event;
+    clock = 1000;
+    navigate({ type: 'link' });
+    await headerOf('/other/__data.json');
+    // A click the row did not take over (a control in it, a click before its handler) is no ask.
+    clock = 2000;
+    browser.noteAsked(click({ target: control, defaultPrevented: false }));
+    browser.noteAsked(click({ defaultPrevented: false }));
+    browser.noteAsked(click({ ctrlKey: true }));
+    clock = 9000;
+    browser.noteAsked(click());
+    clock = 9250;
+    after?.({ type: 'link', to: { route: { id: '/notices/[n]' }, url: new URL('/notices/7', location.href) } });
+    hide();
+    expect((await sent())[1]).toMatchObject({ timing: { navigation: 'soft', show_ms: 250 } });
+  });
+
+  it('times a GET form submitted while another navigation is in flight from the submit, a POST being no ask', async () => {
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    const search = document.createElement('form');
+    search.setAttribute('method', 'GET');
+    const post = document.createElement('form');
+    post.setAttribute('method', 'post');
+    const elsewhere = document.createElement('form');
+    elsewhere.setAttribute('target', '_blank');
+    const submit = (form: HTMLFormElement): Event =>
+      ({ type: 'submit', isTrusted: true, target: form, submitter: null }) as unknown as Event;
+    clock = 1000;
+    navigate({ type: 'link' });
+    await headerOf('/other/__data.json');
+    clock = 7000;
+    browser.noteAsked(submit(search));
+    // A form action, a submit into another window and a script's submit after it are no ask for a page.
+    clock = 7100;
+    browser.noteAsked(submit(post));
+    browser.noteAsked(submit(elsewhere));
+    browser.noteAsked({ type: 'submit', isTrusted: false, target: search, submitter: null } as unknown as Event);
+    clock = 7300;
+    after?.({ type: 'link', to: { route: { id: '/people' }, url: new URL('/people?q=ann', location.href) } });
+    hide();
+    expect((await sent())[1]).toMatchObject({ timing: { navigation: 'soft', show_ms: 300 } });
+  });
+
   it('times a history step taken while another navigation is in flight from the step', async () => {
     const { browser } = await load();
     browser.registerScreenReport({ view: VIEW });
