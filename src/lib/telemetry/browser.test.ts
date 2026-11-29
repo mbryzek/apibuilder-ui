@@ -559,6 +559,69 @@ describe('a soft navigation', () => {
     expect(halves[1]).toMatchObject({ route: '/notices/[n]', timing: { navigation: 'soft', show_ms: 400 } });
   });
 
+  it('times a link followed while another navigation is in flight from its own click, not the one it overtook', async () => {
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    const link = document.createElement('a');
+    link.href = '/notices/7';
+    document.body.append(link);
+    const click = (extra: Record<string, unknown> = {}): Event =>
+      ({ type: 'click', isTrusted: true, button: 0, target: link, ...extra }) as unknown as Event;
+    clock = 1000;
+    navigate({ type: 'link' });
+    await headerOf('/other/__data.json');
+    // A script's click, a modified click and a click off any link are no ask for a page.
+    clock = 2000;
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    browser.noteAsked(click({ metaKey: true }));
+    browser.noteAsked(click({ target: document.body }));
+    // The person gives up waiting and follows a link: SvelteKit starts it without beforeNavigate.
+    clock = 9000;
+    browser.noteAsked(click());
+    clock = 9010;
+    await headerOf('/notices/7/__data.json');
+    clock = 9200;
+    after?.({ type: 'link', to: { route: { id: '/notices/[n]' }, url: new URL('/notices/7', location.href) } });
+    hide();
+    const halves = await sent();
+    expect(halves[1]).toMatchObject({ route: '/notices/[n]', timing: { navigation: 'soft', show_ms: 200 } });
+    expect((halves[1]?.['timing'] as { phases: { wait_ms: number } }).phases.wait_ms).toBe(10);
+    link.remove();
+  });
+
+  it('times a history step taken while another navigation is in flight from the step', async () => {
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    clock = 1000;
+    navigate({ type: 'link' });
+    await headerOf('/other/__data.json');
+    clock = 5000;
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    browser.noteAsked({ type: 'popstate', isTrusted: true } as unknown as Event);
+    clock = 5300;
+    after?.({ type: 'popstate', to: { route: { id: '/notices/[n]' }, url: new URL('/notices/7', location.href) } });
+    hide();
+    expect((await sent())[1]).toMatchObject({ timing: { navigation: 'soft', show_ms: 300 } });
+  });
+
+  it('keeps the start of the click a redirect followed, an earlier ask being none of its own', async () => {
+    const { browser } = await load();
+    browser.registerScreenReport({ view: VIEW });
+    after?.({ type: 'enter' });
+    clock = 900;
+    browser.noteAsked({ type: 'popstate', isTrusted: true } as unknown as Event);
+    clock = 1000;
+    navigate({ type: 'link' });
+    await headerOf('/other/__data.json');
+    await headerOf('/notices/7/__data.json');
+    clock = 1500;
+    after?.({ type: 'link', to: { route: { id: '/notices/[n]' }, url: new URL('/notices/7', location.href) } });
+    hide();
+    expect((await sent())[1]).toMatchObject({ timing: { navigation: 'soft', show_ms: 500 } });
+  });
+
   it('sends the view a navigation is leaving when the document goes away mid-navigation', async () => {
     const { browser } = await load();
     browser.registerScreenReport({ view: VIEW });
