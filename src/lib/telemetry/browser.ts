@@ -26,9 +26,10 @@
  *
  * SvelteKit runs no `beforeNavigate` callback while another navigation is in flight, so a link
  * followed (or a history step taken) while one is still loading starts unseen and overtakes it. The
- * view it enters is timed from that act, the last trusted link click or `popstate` after the
- * overtaken navigation began, never from the overtaken one's start: that wait is the navigation the
- * person gave up on, not the screen they reached. FAM-59
+ * view it enters is timed from that act, the last trusted ask for a page after the overtaken
+ * navigation began (a link click, a row-link row click, a GET form submit or a `popstate`), never
+ * from the overtaken one's start: that wait is the navigation the person gave up on, not the screen
+ * they reached. FAM-59 FAM-66
  *
  * A universal load that runs after its view is entered is a refresh of that view (`invalidate`, a
  * poll, the reload after a form action), never a second first load: each such load run is one tick
@@ -512,6 +513,10 @@ function registerDocument(endpoint: string): void {
     { durationThreshold: EVENT_THRESHOLD_MS }
   );
   document.addEventListener('click', noteAsked, true);
+  // A row-link row navigates from its own click handler, after the capture phase: its click is
+  // read once that handler has taken it over.
+  document.addEventListener('click', noteAsked);
+  document.addEventListener('submit', noteAsked, true);
   window.addEventListener('popstate', noteAsked, true);
   document.addEventListener('visibilitychange', () => {
     const now = performance.now();
@@ -564,19 +569,17 @@ function enteredView(view: ViewState | null, to: { route?: { id: string | null }
 }
 
 /**
- * Note a person's ask for a page: a trusted primary click on a link in this document, or a history
- * step. Whether SvelteKit follows it is not known here; `enteredView` reads it only for a navigation
- * that entered a page no `beforeNavigate` saw.
+ * Note a person's ask for a page: a trusted primary click on a link in this document, a trusted
+ * primary click a row-link row (`data-row-link`, the `rowLink` action) took over to navigate, a
+ * trusted submit of a GET form into this document, or a history step. Whether SvelteKit follows it
+ * is not known here; `enteredView` reads it only for a navigation that entered a page no
+ * `beforeNavigate` saw.
  */
 export function noteAsked(event: Event): void {
   try {
     if (!event.isTrusted) return;
-    if (event.type === 'click') {
-      const click = event as MouseEvent;
-      if (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
-      const link = click.target instanceof Element ? click.target.closest('a[href]') : null;
-      if (link === null || link.hasAttribute('download') || (link.getAttribute('target') ?? '_self') !== '_self') return;
-    }
+    if (event.type === 'click' && !askedByClick(event as MouseEvent)) return;
+    if (event.type === 'submit' && !askedBySubmit(event as SubmitEvent)) return;
     const now = performance.now();
     const watch = new VisibleStopwatch();
     watch.start(now, document.hidden);
@@ -584,6 +587,31 @@ export function noteAsked(event: Event): void {
   } catch {
     // An ask not noted times an overtaking navigation from the one it overtook.
   }
+}
+
+/**
+ * Whether a click asks for a page in this document. A link's click is read before any handler
+ * prevents it (SvelteKit's own does, to route it); a row-link row's only once its handler has
+ * prevented it, which it does exactly when it navigates, never for a click on a control inside it.
+ */
+function askedByClick(click: MouseEvent): boolean {
+  if (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return false;
+  const target = click.target instanceof Element ? click.target : null;
+  const link = target?.closest('a[href]') ?? null;
+  if (link !== null) {
+    return !click.defaultPrevented && !link.hasAttribute('download') && (link.getAttribute('target') ?? '_self') === '_self';
+  }
+  return click.defaultPrevented && target?.closest('[data-row-link]') != null;
+}
+
+/** Whether a form submit asks for a page in this document: a GET form, as its submitter sends it, into this browsing context. */
+function askedBySubmit(submit: SubmitEvent): boolean {
+  const form = submit.target instanceof HTMLFormElement ? submit.target : null;
+  if (form === null) return false;
+  const submitter = submit.submitter ?? null;
+  const method = submitter?.getAttribute('formmethod') ?? form.getAttribute('method') ?? 'get';
+  const target = submitter?.getAttribute('formtarget') ?? form.getAttribute('target') ?? '_self';
+  return method.toLowerCase() === 'get' && (target === '' || target === '_self');
 }
 
 /** Start the browser half. Must run during component init: call it from the root layout. */
