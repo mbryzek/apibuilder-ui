@@ -28,11 +28,12 @@ describe('the lint scripts in a fresh clone', () => {
 describe('the eslint config under --fix', () => {
   it('declares .svelte on every block that names a tsconfig', () => {
     // Read as text: importing the config from a test pulls it into svelte-check's program.
-    const blocks = read('eslint.config.js')
-      .split(/^\s*project:/m)
-      .slice(1);
+    const config = read('eslint.config.js');
+    const blocks = config.split(/^\s*project:/m).slice(1);
 
-    expect(blocks.length).toBeGreaterThan(0);
+    // A config loading devops' `eslint/eslint.base.js` takes its typed blocks from there, and
+    // devops pins `.svelte` on each of them (ISS-186580); only the blocks the repo writes are read here.
+    expect(blocks.length > 0 || config.includes("'eslint/eslint.base.js'")).toBe(true);
     for (const block of blocks) {
       expect(block.slice(0, block.indexOf('}'))).toContain("extraFileExtensions: ['.svelte']");
     }
