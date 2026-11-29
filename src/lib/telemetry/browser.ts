@@ -24,6 +24,12 @@
  * A navigation another `beforeNavigate` handler cancels (an unsaved-changes guard) never enters
  * its view: the view it would have left stays current, as if it had not started.
  *
+ * SvelteKit runs no `beforeNavigate` callback while another navigation is in flight, so a link
+ * followed (or a history step taken) while one is still loading starts unseen and overtakes it. The
+ * view it enters is timed from that act, the last trusted link click or `popstate` after the
+ * overtaken navigation began, never from the overtaken one's start: that wait is the navigation the
+ * person gave up on, not the screen they reached. FAM-59
+ *
  * A universal load that runs after its view is entered is a refresh of that view (`invalidate`, a
  * poll, the reload after a form action), never a second first load: each such load run is one tick
  * of the view's `refresh` poll and its calls are part `poll:refresh`, as the server half books a
@@ -154,7 +160,12 @@ let current: ViewState | null = null;
 let preloaded: { page: string; view: string; request: DataRequest } | null = null;
 /** The view a soft navigation is leaving, and its half as of `beforeNavigate`; null once the navigation commits or is cancelled. */
 let leaving: { view: ViewState; half: ReturnType<typeof browserHalfOf> } | null = null;
-const softNav = new VisibleStopwatch();
+let softNav = new VisibleStopwatch();
+/**
+ * The visible time since the person last asked for a page (`noteAsked`), and when that was: what
+ * times a navigation SvelteKit started without `beforeNavigate` (`enteredView`). Null before any ask.
+ */
+let asked: { at: number; watch: VisibleStopwatch } | null = null;
 let documentHidden: HiddenSpans | null = null;
 let lcpAt: number | null = null;
 /** The latest resource entries of the document's data requests, newest last; an observer keeps them past a full timing buffer. */
@@ -500,9 +511,12 @@ function registerDocument(endpoint: string): void {
     },
     { durationThreshold: EVENT_THRESHOLD_MS }
   );
+  document.addEventListener('click', noteAsked, true);
+  window.addEventListener('popstate', noteAsked, true);
   document.addEventListener('visibilitychange', () => {
     const now = performance.now();
     softNav.visibilityChanged(now, document.hidden);
+    if (asked !== null && asked.watch !== softNav) asked.watch.visibilityChanged(now, document.hidden);
     documentHidden?.visibilityChanged(now, document.hidden);
     if (document.hidden) {
       sendLeaving(endpoint);
@@ -538,11 +552,38 @@ function enteredView(view: ViewState | null, to: { route?: { id: string | null }
   const entered = pageOf(to.url.pathname, to.url.search);
   if (view.navigation === 'soft' && view.recorder.enteredAt === null && view.page !== null && entered !== view.page) {
     view.sent = true;
-    current = newView(mintViewId(), to.route?.id ?? null, to.url, 'soft', view.recorder.startedAt);
+    // A redirect keeps the start of the click that led to it; a navigation that overtook this one
+    // starts at the person's later ask.
+    const overtook = asked !== null && asked.at > view.recorder.startedAt ? asked : null;
+    if (overtook !== null) softNav = overtook.watch;
+    current = newView(mintViewId(), to.route?.id ?? null, to.url, 'soft', overtook?.at ?? view.recorder.startedAt);
     return current;
   }
   view.page = entered;
   return view;
+}
+
+/**
+ * Note a person's ask for a page: a trusted primary click on a link in this document, or a history
+ * step. Whether SvelteKit follows it is not known here; `enteredView` reads it only for a navigation
+ * that entered a page no `beforeNavigate` saw.
+ */
+export function noteAsked(event: Event): void {
+  try {
+    if (!event.isTrusted) return;
+    if (event.type === 'click') {
+      const click = event as MouseEvent;
+      if (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
+      const link = click.target instanceof Element ? click.target.closest('a[href]') : null;
+      if (link === null || link.hasAttribute('download') || (link.getAttribute('target') ?? '_self') !== '_self') return;
+    }
+    const now = performance.now();
+    const watch = new VisibleStopwatch();
+    watch.start(now, document.hidden);
+    asked = { at: now, watch };
+  } catch {
+    // An ask not noted times an overtaking navigation from the one it overtook.
+  }
 }
 
 /** Start the browser half. Must run during component init: call it from the root layout. */
