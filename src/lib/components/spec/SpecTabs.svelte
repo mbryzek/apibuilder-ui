@@ -207,6 +207,8 @@
     {:else if currentTab === 'imports'}
       {#if service.imports.length > 0}
         <div class="space-y-4">
+          <!-- Read-only rows of the spec, each list below included, so position is their identity; a value key would throw on a repeated entry. -->
+          <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
           {#each service.imports as imp, importIndex (importIndex)}
             {@const impBase = `/${imp.organization.key}/${imp.application.key}/${imp.version}`}
             <div class="rounded-lg border border-gray-200 p-4">
@@ -217,6 +219,7 @@
               {#if imp.models.length > 0}
                 <p class="text-ab-gray text-xs">
                   Models:
+                  <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
                   {#each imp.models as model, i (i)}<a href="{impBase}#{model.name}" class="text-ab-blue hover:text-ab-dark-blue"
                       >{model.name}</a
                     >{#if i < imp.models.length - 1},
@@ -226,6 +229,7 @@
               {#if imp.enums.length > 0}
                 <p class="text-ab-gray text-xs">
                   Enums:
+                  <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
                   {#each imp.enums as enumItem, i (i)}<a href="{impBase}#{enumItem.name}" class="text-ab-blue hover:text-ab-dark-blue"
                       >{enumItem.name}</a
                     >{#if i < imp.enums.length - 1},
@@ -235,6 +239,7 @@
               {#if imp.unions.length > 0}
                 <p class="text-ab-gray text-xs">
                   Unions:
+                  <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
                   {#each imp.unions as unionItem, i (i)}<a href="{impBase}#{unionItem.name}" class="text-ab-blue hover:text-ab-dark-blue"
                       >{unionItem.name}</a
                     >{#if i < imp.unions.length - 1},
@@ -244,6 +249,7 @@
               {#if imp.interfaces && imp.interfaces.length > 0}
                 <p class="text-ab-gray text-xs">
                   Interfaces:
+                  <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
                   {#each imp.interfaces as ifaceItem, i (i)}<a
                       href="{impBase}#{ifaceItem.name}"
                       class="text-ab-blue hover:text-ab-dark-blue">{ifaceItem.name}</a

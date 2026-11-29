@@ -24,6 +24,8 @@
   <table class="w-full text-left text-sm">
     <thead>
       <tr class="border-b border-gray-200">
+        <!-- Header labels hold no state; position is their identity. -->
+        <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
         {#each columns as column, i (i)}
           <th class="text-ab-gray pb-2 font-semibold{i < columns.length - 1 ? ' pr-6' : ''}">{column}</th>
         {/each}

@@ -48,6 +48,8 @@
       <div class="flex-shrink-0 lg:w-64">
         <h3 class="text-ab-gray mb-2 text-sm font-semibold uppercase">Files ({files.length})</h3>
         <div class="overflow-hidden rounded-lg border">
+          <!-- A file is selected by its position (selectedFileIndex), so position is its identity. -->
+          <!-- svelte-vitals-disable-next-line correctness/each-index-key -->
           {#each files as file, i (i)}
             <button
               class="w-full border-b px-3 py-2 text-left font-mono text-sm transition-colors last:border-b-0 {i === selectedFileIndex
