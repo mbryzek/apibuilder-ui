@@ -3,7 +3,7 @@
 /**
  * The browser half: which view the browser holds, when its half is sent, and what it carries.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as BrowserModule from './browser';
 import type * as ContextModule from './context';
 
@@ -105,6 +105,14 @@ function call(context: ContextModule.CallContext, operation: string): Promise<nu
     return 1;
   });
 }
+
+// The first import transforms the whole telemetry graph cold; paying it here keeps that cost out of
+// the first test's timeout. Each test's `load()` then re-evaluates from the transform cache. Importing
+// has no side effect: listeners attach only in `registerScreenReport`. ISS-189015
+beforeAll(async () => {
+  await import('./browser');
+  await import('./context');
+}, 60_000);
 
 beforeEach(() => {
   clock = 0;
