@@ -21,7 +21,7 @@
 
 {#if errors.length > 0}
   <Banner class={className}>
-    {#each errors as error}
+    {#each errors as error, i (i)}
       <p class="text-sm">{error.message}</p>
     {/each}
   </Banner>

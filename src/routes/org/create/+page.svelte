@@ -41,7 +41,7 @@
           <div>
             <label for="visibility" class="text-ab-dark-blue mb-1 block text-sm font-medium">Visibility</label>
             <select id="visibility" name="visibility" class="input-field w-full rounded-lg border px-3 py-2">
-              {#each OFFERED_VISIBILITIES as v}
+              {#each OFFERED_VISIBILITIES as v (v)}
                 <option value={v} selected={v === (form?.visibility ?? Visibility.Organization)}>{v}</option>
               {/each}
             </select>

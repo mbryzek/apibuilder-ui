@@ -207,7 +207,7 @@
     {:else if currentTab === 'imports'}
       {#if service.imports.length > 0}
         <div class="space-y-4">
-          {#each service.imports as imp}
+          {#each service.imports as imp, importIndex (importIndex)}
             {@const impBase = `/${imp.organization.key}/${imp.application.key}/${imp.version}`}
             <div class="rounded-lg border border-gray-200 p-4">
               <a href={impBase} class="text-ab-blue hover:text-ab-dark-blue font-medium">
@@ -217,7 +217,7 @@
               {#if imp.models.length > 0}
                 <p class="text-ab-gray text-xs">
                   Models:
-                  {#each imp.models as model, i}<a href="{impBase}#{model.name}" class="text-ab-blue hover:text-ab-dark-blue"
+                  {#each imp.models as model, i (i)}<a href="{impBase}#{model.name}" class="text-ab-blue hover:text-ab-dark-blue"
                       >{model.name}</a
                     >{#if i < imp.models.length - 1},
                     {/if}{/each}
@@ -226,7 +226,7 @@
               {#if imp.enums.length > 0}
                 <p class="text-ab-gray text-xs">
                   Enums:
-                  {#each imp.enums as enumItem, i}<a href="{impBase}#{enumItem.name}" class="text-ab-blue hover:text-ab-dark-blue"
+                  {#each imp.enums as enumItem, i (i)}<a href="{impBase}#{enumItem.name}" class="text-ab-blue hover:text-ab-dark-blue"
                       >{enumItem.name}</a
                     >{#if i < imp.enums.length - 1},
                     {/if}{/each}
@@ -235,7 +235,7 @@
               {#if imp.unions.length > 0}
                 <p class="text-ab-gray text-xs">
                   Unions:
-                  {#each imp.unions as unionItem, i}<a href="{impBase}#{unionItem.name}" class="text-ab-blue hover:text-ab-dark-blue"
+                  {#each imp.unions as unionItem, i (i)}<a href="{impBase}#{unionItem.name}" class="text-ab-blue hover:text-ab-dark-blue"
                       >{unionItem.name}</a
                     >{#if i < imp.unions.length - 1},
                     {/if}{/each}
@@ -244,8 +244,9 @@
               {#if imp.interfaces && imp.interfaces.length > 0}
                 <p class="text-ab-gray text-xs">
                   Interfaces:
-                  {#each imp.interfaces as ifaceItem, i}<a href="{impBase}#{ifaceItem.name}" class="text-ab-blue hover:text-ab-dark-blue"
-                      >{ifaceItem.name}</a
+                  {#each imp.interfaces as ifaceItem, i (i)}<a
+                      href="{impBase}#{ifaceItem.name}"
+                      class="text-ab-blue hover:text-ab-dark-blue">{ifaceItem.name}</a
                     >{#if i < imp.interfaces.length - 1},
                     {/if}{/each}
                 </p>

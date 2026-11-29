@@ -41,15 +41,15 @@
 
       <li>
         <strong>Enable plugin</strong> —
-        <CodeBlock class="mt-2" code={`enablePlugins(PlayScala)`} />
+        <CodeBlock class="mt-2" code="enablePlugins(PlayScala)" />
       </li>
 
       <li>
         <strong>Add bindables to build.sbt</strong> —
-        <CodeBlock class="mt-2" code={`routesImport += "<packageName>.<serviceName>.v<versionNumber>.Bindables._"`} />
+        <CodeBlock class="mt-2" code="routesImport += &quot;<packageName>.<serviceName>.v<versionNumber>.Bindables._&quot;" />
 
         <p class="mt-2">For example:</p>
-        <CodeBlock class="mt-2" code={`routesImport += "io.apibuilder.api.v0.Bindables._"`} />
+        <CodeBlock class="mt-2" code="routesImport += &quot;io.apibuilder.api.v0.Bindables._&quot;" />
       </li>
     </ol>
 

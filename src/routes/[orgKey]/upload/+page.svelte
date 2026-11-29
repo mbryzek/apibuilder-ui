@@ -70,7 +70,7 @@
             <!-- The action sends no type for an empty value and the platform detects it. Without this
                  option the empty default matched nothing and the select rendered blank. -->
             <option value="">Auto-detect</option>
-            {#each Object.values(OriginalType) as t}
+            {#each Object.values(OriginalType) as t (t)}
               <option value={t}>{t}</option>
             {/each}
           </select>
