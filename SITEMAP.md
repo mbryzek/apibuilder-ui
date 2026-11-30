@@ -651,14 +651,14 @@ All doc pages are public and use a dedicated layout with doc sidebar navigation.
 
 ### 14. Email Verification
 
-**Route:** `GET /email/verifications/:token`
+**Route:** `GET /email/verifications/:token`, `POST /email/verifications/:token`
 **Auth:** Public
 
-- Landing page of the "Verify your email" link the platform mails; confirms the token and renders the outcome at the link (no redirect)
-- Three outcomes, decided by `ui/emailedLink/outcome.ts`:
+- Landing page of the "Verify your email" link the platform mails. Opening it spends nothing: it asks "Confirm your email address", says what confirming connects, and the Confirm my email button's POST spends the token and renders the outcome at the link (no redirect)
+- Three outcomes of the POST, decided by `ui/emailedLink/outcome.ts`:
   - Verified: "Email verified" with a Continue to API Builder link to `/`
   - Invalid (only a 404 from the platform): "This link is no longer valid" with a Continue to API Builder link to `/`
-  - Unavailable (any other failure): "We could not verify your email", saying the link is still good, with a Try Again link to the same URL
+  - Unavailable (any other failure): "We could not verify your email", saying the link is still good, with a Try Again button that posts again
 
 ---
 

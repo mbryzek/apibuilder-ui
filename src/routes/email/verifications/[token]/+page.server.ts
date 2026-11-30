@@ -1,5 +1,6 @@
 import { ctx } from '#lib/telemetry/context.ts';
-import type { PageServerLoad } from './$types';
+import { fail } from '@sveltejs/kit';
+import type { Actions } from './$types';
 import { verificationOutcome } from 'ui/emailedLink/outcome.ts';
 import { platformClient, getSessionHeaders } from '#lib/api/clients.ts';
 import { handleApiCall } from '#lib/api/error-handler.ts';
@@ -22,17 +23,23 @@ import { handleApiCall } from '#lib/api/error-handler.ts';
  * The token in the path is the whole proof, so this route is public and the call carries whatever
  * session happens to exist rather than requiring one.
  *
+ * OPENING THE LINK SPENDS NOTHING; THE BUTTON'S POST DOES. A verified address is an edge of the
+ * account graph single sign-on reads, so the user it belongs to joins the address owner's account.
+ * The address may have been typed by somebody else, and a mail gateway's link scanner fetches the
+ * URL before its owner reads the mail: spending the token on GET would join a stranger's user to
+ * the owner's account with nobody having pressed anything. ISS-207695
+ *
  * Which failure means the link is dead is `ui/emailedLink/outcome.ts`: only a 404.
  */
-export const load: PageServerLoad = async (event) => {
-  const { params, locals, url } = event;
-  const headers = getSessionHeaders(locals.session?.id);
+export const actions = {
+  default: async (event) => {
+    const headers = getSessionHeaders(event.locals.session?.id);
+    const outcome = verificationOutcome(
+      await handleApiCall<void>(() => platformClient({ headers }).updateEmailVerificationByToken(ctx(event, 'form'), event.params.token))
+    );
 
-  return {
-    outcome: verificationOutcome(
-      await handleApiCall<void>(() => platformClient({ headers }).updateEmailVerificationByToken(ctx(event, 'load'), params.token))
-    ),
-    // The same URL, for the retry link on a transient failure, so it works with no JavaScript.
-    retryUrl: url.pathname
-  };
-};
+    // Anything but a 404 leaves the token good, so the page says so and offers the button again.
+    if (outcome === 'unavailable') return fail(502, { outcome: 'unavailable' as const });
+    return { outcome };
+  }
+} satisfies Actions;
