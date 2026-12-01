@@ -2,6 +2,8 @@
   import { page } from '$app/state';
   import { buildOrgLinks } from '#lib/utils/org-nav.ts';
   import AccountMenu from '#lib/components/AccountMenu.svelte';
+  import SidebarLinks, { type SidebarLink } from '#lib/components/SidebarLinks.svelte';
+  import SidebarToggle from '#lib/components/SidebarToggle.svelte';
   import type { Generator } from '#generated/com-bryzek-apibuilder-generator.ts';
 
   interface Props {
@@ -16,17 +18,12 @@
 
   let { orgKey, appKey, version, appName, isMember, isAdmin, generators }: Props = $props();
 
-  const currentPath = $derived(page.url.pathname);
   const session = $derived(page.data.session);
-
-  function isActive(path: string): boolean {
-    return currentPath === path;
-  }
 
   const versionBase = $derived(`/${orgKey}/${appKey}/${version}`);
 
   const navLinks = $derived.by(() => {
-    const items: { href: string; label: string; preloadOff?: boolean }[] = [];
+    const items: SidebarLink[] = [];
     items.push({ href: `${versionBase}/history`, label: 'History' });
     if (isMember) {
       items.push({ href: `${versionBase}/settings`, label: 'Settings' });
@@ -36,7 +33,10 @@
     return items;
   });
 
-  const clientLinks = $derived(generators.map((g) => ({ href: `${versionBase}/${encodeURIComponent(g.key)}`, label: g.name })));
+  // Preload stays off: opening a client link runs the generator.
+  const clientLinks: SidebarLink[] = $derived(
+    generators.map((g) => ({ href: `${versionBase}/${encodeURIComponent(g.key)}`, label: g.name, preloadOff: true }))
+  );
 
   const orgLinks = $derived(buildOrgLinks(orgKey, isMember, isAdmin));
 
@@ -46,23 +46,7 @@
 
 <!-- Mobile nav -->
 <nav class="mb-4 md:hidden" aria-label="Application navigation">
-  <button
-    type="button"
-    class="text-ab-blue flex items-center gap-2 text-sm font-medium"
-    aria-expanded={mobileOpen}
-    onclick={() => (mobileOpen = !mobileOpen)}
-  >
-    <svg
-      aria-hidden="true"
-      class="h-4 w-4 transition-transform {mobileOpen ? 'rotate-90' : ''}"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-    </svg>
-    Application Menu
-  </button>
+  <SidebarToggle bind:open={mobileOpen} class="text-ab-blue">Application Menu</SidebarToggle>
   {#if mobileOpen}
     <div class="border-ab-blue mt-2 border-l-2 pl-3">
       <!-- App name -->
@@ -72,60 +56,19 @@
         onclick={() => (mobileOpen = false)}>{appName}</a
       >
 
-      <!-- Nav links -->
-      <ul class="space-y-1">
-        {#each navLinks as link (link.href)}
-          <li>
-            <a
-              href={link.href}
-              class="block py-1.5 text-sm font-medium transition-colors {isActive(link.href)
-                ? 'text-ab-blue font-semibold'
-                : 'text-ab-gray hover:text-ab-dark-blue'}"
-              data-sveltekit-preload-data={link.preloadOff ? 'false' : undefined}
-              onclick={() => (mobileOpen = false)}>{link.label}</a
-            >
-          </li>
-        {/each}
-      </ul>
+      <SidebarLinks links={navLinks} variant="mobile" onchoose={() => (mobileOpen = false)} />
 
-      <!-- Clients. Preload stays off: opening one of these runs the generator. -->
       {#if clientLinks.length > 0}
         <div class="mt-3 border-t border-gray-200 pt-3">
           <span class="text-ab-gray mb-1 block text-xs font-medium uppercase">Clients</span>
-          <ul class="space-y-1">
-            {#each clientLinks as link (link.href)}
-              <li>
-                <a
-                  href={link.href}
-                  class="block py-1.5 text-sm font-medium transition-colors {isActive(link.href)
-                    ? 'text-ab-blue font-semibold'
-                    : 'text-ab-gray hover:text-ab-dark-blue'}"
-                  data-sveltekit-preload-data="false"
-                  onclick={() => (mobileOpen = false)}>{link.label}</a
-                >
-              </li>
-            {/each}
-          </ul>
+          <SidebarLinks links={clientLinks} variant="mobile" onchoose={() => (mobileOpen = false)} />
         </div>
       {/if}
 
-      <!-- Org links -->
       {#if orgLinks.length > 0}
         <div class="mt-3 border-t border-gray-200 pt-3">
           <span class="text-ab-gray mb-1 block text-xs font-medium uppercase">{orgKey}</span>
-          <ul class="space-y-1">
-            {#each orgLinks as link (link.href)}
-              <li>
-                <a
-                  href={link.href}
-                  class="block py-1.5 text-sm font-medium transition-colors {isActive(link.href)
-                    ? 'text-ab-blue font-semibold'
-                    : 'text-ab-gray hover:text-ab-dark-blue'}"
-                  onclick={() => (mobileOpen = false)}>{link.label}</a
-                >
-              </li>
-            {/each}
-          </ul>
+          <SidebarLinks links={orgLinks} variant="mobile" onchoose={() => (mobileOpen = false)} />
         </div>
       {/if}
     </div>
@@ -142,80 +85,22 @@
       {appName}
     </a>
 
-    <!-- Nav links -->
-    <ul class="space-y-1">
-      {#each navLinks as link (link.href)}
-        <li>
-          <a
-            href={link.href}
-            class="block rounded-md px-3 py-2 text-sm font-medium transition-colors {isActive(link.href)
-              ? 'bg-ab-blue text-white'
-              : 'text-ab-gray hover:text-ab-dark-blue hover:bg-ab-light-gray'}"
-            data-sveltekit-preload-data={link.preloadOff ? 'false' : undefined}
-          >
-            {link.label}
-          </a>
-        </li>
-      {/each}
-    </ul>
+    <SidebarLinks links={navLinks} variant="desktop" />
 
-    <!-- Clients. Preload stays off: opening one of these runs the generator. -->
     {#if clientLinks.length > 0}
       <div class="mt-6 border-t border-gray-200 pt-4">
         <span class="text-ab-gray mb-1 block px-3 text-xs font-medium uppercase">Clients</span>
-        <ul class="space-y-1">
-          {#each clientLinks as link (link.href)}
-            <li>
-              <a
-                href={link.href}
-                class="block rounded-md px-3 py-2 text-sm font-medium transition-colors {isActive(link.href)
-                  ? 'bg-ab-blue text-white'
-                  : 'text-ab-gray hover:text-ab-dark-blue hover:bg-ab-light-gray'}"
-                data-sveltekit-preload-data="false"
-              >
-                {link.label}
-              </a>
-            </li>
-          {/each}
-        </ul>
+        <SidebarLinks links={clientLinks} variant="desktop" />
       </div>
     {/if}
 
     <!-- Collapsible org section -->
     {#if orgLinks.length > 0}
       <div class="mt-6 border-t border-gray-200 pt-4">
-        <button
-          type="button"
-          class="text-ab-dark-blue hover:text-ab-blue flex w-full items-center gap-2 text-sm font-medium transition-colors"
-          aria-expanded={orgExpanded}
-          onclick={() => (orgExpanded = !orgExpanded)}
+        <SidebarToggle bind:open={orgExpanded} class="text-ab-dark-blue hover:text-ab-blue w-full transition-colors">{orgKey}</SidebarToggle
         >
-          <svg
-            aria-hidden="true"
-            class="h-4 w-4 transition-transform {orgExpanded ? 'rotate-90' : ''}"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-          {orgKey}
-        </button>
         {#if orgExpanded}
-          <ul class="mt-2 space-y-1">
-            {#each orgLinks as link (link.href)}
-              <li>
-                <a
-                  href={link.href}
-                  class="block rounded-md px-3 py-2 text-sm font-medium transition-colors {isActive(link.href)
-                    ? 'bg-ab-blue text-white'
-                    : 'text-ab-gray hover:text-ab-dark-blue hover:bg-ab-light-gray'}"
-                >
-                  {link.label}
-                </a>
-              </li>
-            {/each}
-          </ul>
+          <SidebarLinks links={orgLinks} variant="desktop" class="mt-2" />
         {/if}
       </div>
     {/if}
