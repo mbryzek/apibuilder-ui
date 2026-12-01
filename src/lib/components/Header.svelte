@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PublicSession } from '#lib/session.ts';
   import { page } from '$app/state';
+  import { afterNavigate } from '$app/navigation';
   import AccountMenu from '#lib/components/AccountMenu.svelte';
   import OrgSwitcher from '#lib/components/OrgSwitcher.svelte';
   import type { MyOrgs } from '#lib/my-orgs.ts';
@@ -23,6 +24,13 @@
   // last row of that sidebar there. An error page renders inside the root layout alone, so it has
   // no sidebar and the menu stays in the header.
   const hasSidebar = $derived((page.route.id?.startsWith('/[orgKey]') ?? false) && !page.error);
+
+  // Every navigation closes the slide-out menu: a link in it, its search form, a menu item inside it.
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
+
+    mobileMenuOpen = false;
+  });
 
   function closeMobileMenu() {
     mobileMenuOpen = false;
@@ -175,10 +183,10 @@
 
       {#if session}
         <div class="border-t border-white/20 pt-2">
-          <OrgSwitcher {myOrgs} placement="up" onChoose={closeMobileMenu} />
+          <OrgSwitcher {myOrgs} placement="up" />
         </div>
         <div class="border-t border-white/20 pt-2">
-          <AccountMenu {session} placement="up" tone="dark" onChoose={closeMobileMenu} />
+          <AccountMenu {session} placement="up" tone="dark" />
         </div>
       {:else}
         <a

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { afterNavigate } from '$app/navigation';
+  import PanelMenu from '#lib/components/PanelMenu.svelte';
   import type { MyOrgs } from '#lib/my-orgs.ts';
 
   /**
@@ -16,14 +16,10 @@
     myOrgs: Promise<MyOrgs> | undefined;
     /** `down` in the header; `up` at the bottom of the slide-out menu. */
     placement: 'up' | 'down';
-    /** Called when an item is chosen, so a slide-out menu can close with it. */
-    onChoose?: () => void;
   }
 
-  let { myOrgs, placement, onChoose }: Props = $props();
+  let { myOrgs, placement }: Props = $props();
 
-  let open = $state(false);
-  let wrap = $state<HTMLElement | null>(null);
   let resolved = $state<MyOrgs | null>(null);
 
   $effect(() => {
@@ -47,34 +43,6 @@
   function shortName(name: string): string {
     return name.length > LABEL_LENGTH ? `${name.slice(0, LABEL_LENGTH)}...` : name;
   }
-
-  afterNavigate(({ shallow, type }) => {
-    if (shallow && type === 'goto') return;
-
-    open = false;
-  });
-
-  // Light-dismiss on an outside click or Escape.
-  $effect(() => {
-    if (!open) return;
-    function onPointerDown(event: MouseEvent): void {
-      if (wrap && !wrap.contains(event.target as Node)) open = false;
-    }
-    function onKeydown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') open = false;
-    }
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeydown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeydown);
-    };
-  });
-
-  function choose(): void {
-    open = false;
-    onChoose?.();
-  }
 </script>
 
 {#snippet buildingIcon()}
@@ -89,52 +57,33 @@
 {/snippet}
 
 {#if resolved !== null && (others.length > 0 || resolved.loadError)}
-  <div class="relative min-w-0" bind:this={wrap}>
-    {#if open}
-      <div
-        class="absolute z-50 w-64 rounded-lg border border-gray-100 bg-white py-1 shadow-lg {placement === 'up'
-          ? 'bottom-full left-0 mb-2'
-          : 'top-full right-0 mt-2'}"
-        role="menu"
-        aria-label="Organizations"
-      >
-        {#if resolved.loadError}
-          <p class="px-4 py-2 text-sm text-red-700" role="alert">{resolved.loadError.message}</p>
-        {/if}
-        {#each others as org (org.key)}
-          <a
-            href="/{org.key}"
-            role="menuitem"
-            class="hover:bg-ab-light-gray block truncate px-4 py-2 text-sm text-gray-700 transition-colors"
-            onclick={choose}
-          >
-            {org.name}
-          </a>
-        {/each}
-      </div>
-    {/if}
-
-    <button
-      type="button"
+  <div class="relative min-w-0">
+    <PanelMenu
+      menuLabel="Organizations"
+      {placement}
+      width="w-64"
       class="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10"
-      onclick={() => (open = !open)}
-      aria-haspopup="menu"
-      aria-expanded={open}
       aria-label="Switch organization"
       title={shown?.name}
     >
-      {@render buildingIcon()}
-      <span class="min-w-0 flex-1 truncate text-left whitespace-nowrap">{label}</span>
-      <svg
-        class="h-4 w-4 shrink-0 transition-transform {open === (placement === 'down') ? 'rotate-180' : ''}"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        aria-hidden="true"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-      </svg>
-    </button>
+      {#snippet trigger()}
+        {@render buildingIcon()}
+        <span class="min-w-0 flex-1 truncate text-left whitespace-nowrap">{label}</span>
+      {/snippet}
+      {#if resolved.loadError}
+        <p class="px-4 py-2 text-sm text-red-700" role="alert">{resolved.loadError.message}</p>
+      {/if}
+      {#each others as org (org.key)}
+        <a
+          href="/{org.key}"
+          role="menuitem"
+          tabindex="-1"
+          class="hover:bg-ab-light-gray block truncate px-4 py-2 text-sm text-gray-700 transition-colors"
+        >
+          {org.name}
+        </a>
+      {/each}
+    </PanelMenu>
   </div>
 {:else if shown}
   <a
@@ -142,7 +91,6 @@
     class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10"
     title={shown.name}
     aria-label="Organization {shown.name}"
-    onclick={choose}
   >
     {@render buildingIcon()}
     <span class="min-w-0 truncate whitespace-nowrap">{label}</span>

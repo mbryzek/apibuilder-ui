@@ -9,6 +9,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import OrgSwitcher from './OrgSwitcher.svelte';
 import Header from './Header.svelte';
 import { page } from '$app/state';
+import { afterNavigateCallbacks, navigated } from '#lib/test-support/app-navigation.ts';
 import type { MyOrgs } from '#lib/my-orgs.ts';
 import { organization } from '#lib/test-support/fixtures.ts';
 
@@ -26,7 +27,14 @@ async function openWith(myOrgs: MyOrgs): Promise<HTMLElement> {
   flushSync();
   button().click();
   flushSync();
-  return target.querySelector('[role="menu"][aria-label="Organizations"]') as HTMLElement;
+  // ui's NavMenu portals the open menu to <body>.
+  return document.querySelector('[role="menu"][aria-label="Organizations"]') as HTMLElement;
+}
+
+/** NavMenu closes one macrotask after the event that closes it, so a submit lands first. */
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  flushSync();
 }
 
 beforeEach(() => {
@@ -34,6 +42,7 @@ beforeEach(() => {
   target = document.createElement('div');
   document.body.append(target);
   page.params = {};
+  afterNavigateCallbacks.length = 0;
 });
 
 afterEach(async () => {
@@ -93,11 +102,39 @@ describe('the organization switcher', () => {
   it('closes on Escape', async () => {
     await openWith({ orgs: [organization('acme'), organization('globex')], loadError: null });
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(button().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes on an outside click', async () => {
+    await openWith({ orgs: [organization('acme'), organization('globex')], loadError: null });
+
+    document.body.click();
+    await settle();
+
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('closes on navigation', async () => {
+    await openWith({ orgs: [organization('acme'), organization('globex')], loadError: null });
+
+    navigated();
     flushSync();
 
-    expect(target.querySelector('[role="menu"]')).toBeNull();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
     expect(button().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('stays open across a shallow goto', async () => {
+    await openWith({ orgs: [organization('acme'), organization('globex')], loadError: null });
+
+    navigated({ type: 'goto', shallow: true });
+    flushSync();
+
+    expect(document.querySelector('[role="menu"][aria-label="Organizations"]')).not.toBeNull();
   });
 });
 
@@ -125,5 +162,19 @@ describe('the header', () => {
     component = mount(Header, { target, props: {} });
     flushSync();
     expect(target.querySelector('button[aria-label="Switch organization"]')).toBeNull();
+  });
+
+  it('closes the slide-out menu on navigation, its search form included', async () => {
+    component = mount(Header, { target, props: {} });
+    flushSync();
+    const toggle = target.querySelector('button[aria-controls="mobile-menu"]') as HTMLButtonElement;
+    toggle.click();
+    flushSync();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    navigated({ type: 'form', shallow: false });
+    flushSync();
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 });
