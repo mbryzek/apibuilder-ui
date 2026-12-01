@@ -25,6 +25,7 @@ export async function mockApiClients(
     ...(await importOriginal<Record<string, unknown>>()),
     clients: vi.fn(() => ({ apibuilder: wrapped, platform: wrapped })),
     apiBuilderClient: vi.fn(() => wrapped),
+    batchClient: vi.fn(() => wrapped),
     generatorClient: vi.fn(() => wrapped),
     platformClient: vi.fn(() => wrapped)
   };

@@ -1,19 +1,23 @@
 <script lang="ts">
   import PendingForm from '#lib/components/PendingForm.svelte';
   import FormField from '#lib/components/FormField.svelte';
+  import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
+  import { invalidate } from '$app/navigation';
+  import { visibilityAwareInterval } from '#lib/utils/polling.ts';
+  import type { LoadError } from '#lib/api/load-error.ts';
   import type { Organization } from '#generated/com-bryzek-apibuilder.ts';
-  import { OriginalType } from '#generated/com-bryzek-apibuilder.ts';
   import FormErrors from '#lib/components/FormErrors.svelte';
 
   interface Props {
     data: {
       org: Organization;
       isMember: boolean;
+      membershipLoadError: LoadError | null;
+      upload: { pending: boolean; errors: { message: string }[]; loadError: LoadError | null } | null;
     };
     form: {
       errors?: { message: string }[];
       appKey?: string;
-      specType?: string;
     } | null;
   }
 
@@ -21,6 +25,13 @@
 
   const org = $derived(data.org);
   let fileName = $state('');
+  const pendingUpload = $derived(data.upload?.pending ?? false);
+
+  const POLL_MS = 2000;
+  $effect(() => {
+    if (!pendingUpload) return;
+    return visibilityAwareInterval(() => invalidate('app:upload'), POLL_MS, { immediate: false });
+  });
 </script>
 
 <svelte:head>
@@ -35,17 +46,26 @@
     was always going to refuse — a non-member filled in the whole thing, chose a file, and got a
     bare 403. Every sibling org write gates its page the same way.
   -->
-  {#if !data.isMember}
+  <!-- Unreadable memberships are not "not a member": the layout's banner says what happened. -->
+  {#if data.membershipLoadError}
+    <p class="text-ab-gray text-sm">Reload the page to upload a specification.</p>
+  {:else if !data.isMember}
     <div class="card">
       <p class="text-ab-gray text-sm">Only a member of this organization can upload a specification.</p>
     </div>
+  {:else if pendingUpload}
+    {#if data.upload?.loadError}<LoadErrorBanner error={data.upload.loadError} />{/if}
+    <div class="card" role="status">
+      <p class="text-ab-gray text-sm">Uploading and validating your specification…</p>
+    </div>
   {:else}
-    <FormErrors errors={form?.errors} />
+    {#if data.upload?.loadError}<LoadErrorBanner error={data.upload.loadError} />{/if}
+    <FormErrors errors={form?.errors ?? data.upload?.errors} />
 
     <PendingForm enctype="multipart/form-data" class="space-y-5">
       {#snippet children(pending)}
         <div>
-          <label for="file" class="mb-1 block text-sm font-medium text-gray-700">API Specification File</label>
+          <label for="file" class="mb-1 block text-sm font-medium text-gray-700">api.json File</label>
           <div class="relative">
             <input
               type="file"
@@ -62,18 +82,6 @@
           {#if fileName}
             <p class="text-ab-gray mt-1 text-sm">Selected: {fileName}</p>
           {/if}
-        </div>
-
-        <div>
-          <label for="spec_type" class="mb-1 block text-sm font-medium text-gray-700">Format</label>
-          <select id="spec_type" name="spec_type" class="input-field w-full" value={form?.specType ?? ''}>
-            <!-- The action sends no type for an empty value and the platform detects it. Without this
-                 option the empty default matched nothing and the select rendered blank. -->
-            <option value="">Auto-detect</option>
-            {#each Object.values(OriginalType) as t (t)}
-              <option value={t}>{t}</option>
-            {/each}
-          </select>
         </div>
 
         <FormField

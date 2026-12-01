@@ -29,7 +29,7 @@ const LOCALS: App.Locals = { session: SESSION };
 
 const client = {
   getMemberships: vi.fn(),
-  updateVersionByVersion: vi.fn(),
+  createBatch: vi.fn(),
   createWatch: vi.fn(),
   getWatches: vi.fn(),
   deleteWatchById: vi.fn(),
@@ -62,18 +62,18 @@ describe('upload requires membership, not merely a session', () => {
     const spec = new File(['{"name":"whatever"}'], 'api.json', { type: 'application/json' });
 
     expect((await caughtAsync(() => invokeUpload({ file: spec, app_key: 'anything' }))).status).toBe(403);
-    expect(client.updateVersionByVersion).not.toHaveBeenCalled();
+    expect(client.createBatch).not.toHaveBeenCalled();
   });
 
   it('allows the upload once the caller is a member of that org', async () => {
     client.getMemberships.mockResolvedValue([{ id: 'membership-1' }]);
-    client.updateVersionByVersion.mockResolvedValue({ version: '1.0.0' });
+    client.createBatch.mockResolvedValue({ id: 'bat-1' });
     const spec = new File(['{"name":"whatever"}'], 'api.json', { type: 'application/json' });
 
     // Success redirects (303), so the throw is the pass condition here.
     expect((await caughtAsync(() => invokeUpload({ file: spec, app_key: 'anything' }))).status).toBe(303);
     expect(client.getMemberships).toHaveBeenCalledWith(expect.objectContaining({ orgKey: 'victim-org', userId: 'mallory' }));
-    expect(client.updateVersionByVersion).toHaveBeenCalled();
+    expect(client.createBatch).toHaveBeenCalled();
   });
 });
 

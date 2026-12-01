@@ -37,19 +37,19 @@ describe('org pages', () => {
     component = undefined;
   });
 
-  it('opens the upload Format select on Auto-detect, which sends no type', () => {
-    render(Upload, { data: { org, isMember: true }, form: null });
+  it('follows a working upload instead of offering the form again', () => {
+    render(Upload, { data: { org, isMember: true, upload: { pending: true, errors: [], loadError: null } }, form: null });
 
-    const select = target.querySelector<HTMLSelectElement>('select[name="spec_type"]')!;
-    expect(select.selectedIndex).toBe(0);
-    expect(select.value).toBe('');
-    expect(select.options[0]!.textContent?.trim()).toBe('Auto-detect');
+    expect(target.querySelector('input[type="file"]')).toBeNull();
+    expect(target.querySelector('[role="status"]')?.textContent).toContain('Uploading');
   });
 
-  it('keeps the Format a refused upload chose', () => {
-    render(Upload, { data: { org, isMember: true }, form: { specType: 'service_json' } });
+  it('shows why an upload failed, with the form to try again', () => {
+    const upload = { pending: false, errors: [{ message: 'Missing field[name]' }], loadError: null };
+    render(Upload, { data: { org, isMember: true, upload }, form: null });
 
-    expect(target.querySelector<HTMLSelectElement>('select[name="spec_type"]')!.value).toBe('service_json');
+    expect(target.textContent).toContain('Missing field[name]');
+    expect(target.querySelector('input[type="file"]')).not.toBeNull();
   });
 
   it('offers a non-member no subscription toggle', () => {

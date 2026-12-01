@@ -3,71 +3,114 @@ import { session } from '#lib/test-support/fixtures.ts';
 import { invokeAction } from '#lib/test-support/invoke-action.ts';
 import { mockApiClients } from '#lib/test-support/mocks.ts';
 import { caughtAsync } from '#lib/test-support/throws.ts';
+import { ApiException } from '#generated/generated-util.ts';
 
 /**
- * What an upload actually sends.
+ * What an upload sends, and what following it answers.
  *
- * The page carried a Visibility select whose value the action read and echoed back into its
- * failure payloads, and never sent: `VersionForm` is `{ original_form }` and carries no
- * visibility, so there was nowhere for the choice to go. A user who picked "public" got whatever
- * default the backend applies, having been told otherwise.
- *
- * This pins the request shape rather than the absent control, because that is the thing that
- * would have to change for the control to be honest — a second call to
- * `updateApplicationByAppKey`, not a field on this one.
+ * An upload is a batch: the version endpoint only replaces a version that already exists, so
+ * writing through it can create neither an application nor a version.
  */
 
 const client = {
   getMemberships: vi.fn(),
-  updateVersionByVersion: vi.fn()
+  createBatch: vi.fn(),
+  getBatchById: vi.fn()
 };
 
 vi.mock('#lib/api/clients.ts', async (importOriginal) => mockApiClients(client, importOriginal));
 
-const { actions } = await import('./[orgKey]/upload/+page.server');
+const { actions, load } = await import('./[orgKey]/upload/+page.server');
 
-const SPEC = '{"name":"My API","version":"1.2.3"}';
+const SPEC = '{"name":"My API"}';
 
-function upload(fields: Record<string, string> = {}) {
+function upload(fields: Record<string, string> = {}, spec: string = SPEC) {
   return invokeAction(actions['default'], {
-    form: { file: new File([SPEC], 'api.json', { type: 'application/json' }), ...fields },
+    form: { file: new File([spec], 'api.json', { type: 'application/json' }), ...fields },
     locals: { session: session() },
     params: { orgKey: 'acme' }
   });
 }
 
+async function follow() {
+  const event = {
+    locals: { session: session() },
+    params: { orgKey: 'acme' },
+    url: new URL('http://localhost/acme/upload?batch=bat-1'),
+    depends: vi.fn()
+  };
+  return load(event as unknown as Parameters<typeof load>[0]);
+}
+
+function batch(status: string, extra: Record<string, unknown> = {}) {
+  return {
+    id: 'bat-1',
+    status,
+    errors: [],
+    applications: [{ organization_key: 'acme', application_key: 'my-api' }],
+    ...extra
+  };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   client.getMemberships.mockResolvedValue([{ id: 'membership-1' }]);
-  client.updateVersionByVersion.mockResolvedValue({ version: '1.2.3' });
+  client.createBatch.mockResolvedValue(batch('created'));
 });
 
-describe('an upload sends the spec and nothing else', () => {
-  it('posts only the original form, deriving key and version from the spec', async () => {
-    expect((await caughtAsync(() => upload())).status).toBe(303);
+describe('submitting an upload', () => {
+  it('creates an upload batch and follows it', async () => {
+    const thrown = await caughtAsync(() => upload());
 
-    expect(client.updateVersionByVersion).toHaveBeenCalledWith({
-      orgKey: 'acme',
-      appKey: 'my-api',
-      version: '1.2.3',
-      body: { original_form: { data: SPEC } }
+    expect(thrown).toMatchObject({ status: 303, location: '/acme/upload?batch=bat-1' });
+    expect(client.createBatch).toHaveBeenCalledWith({
+      body: {
+        operations: ['upload'],
+        applications: [{ organization_key: 'acme', application_key: 'my-api', original: { name: 'My API' } }]
+      }
     });
   });
 
-  it('ignores a visibility posted directly, because there is nowhere for it to go', async () => {
-    // Not a control the page offers any more. Asserted so that re-adding one has to come with the
-    // second call that would make it take effect, rather than silently doing nothing again.
-    await caughtAsync(() => upload({ visibility: 'public' }));
+  it('uploads to the application key typed over the spec name', async () => {
+    await caughtAsync(() => upload({ app_key: 'other' }));
 
-    expect(client.updateVersionByVersion).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(client.updateVersionByVersion.mock.calls[0])).not.toContain('public');
+    expect(JSON.stringify(client.createBatch.mock.calls[0])).toContain('"application_key":"other"');
   });
 
-  it('still carries the declared format when one is chosen', async () => {
-    await caughtAsync(() => upload({ spec_type: 'api_json' }));
+  it('refuses a file that is not a JSON object, sending nothing', async () => {
+    for (const spec of ['not json', '[1]']) {
+      expect(await upload({}, spec)).toMatchObject({ status: 400 });
+    }
+    expect(client.createBatch).not.toHaveBeenCalled();
+  });
+});
 
-    expect(client.updateVersionByVersion).toHaveBeenCalledWith(
-      expect.objectContaining({ body: { original_form: { data: SPEC, type: 'api_json' } } })
+describe('following an upload', () => {
+  it('goes to the version a finished batch created', async () => {
+    client.getBatchById.mockResolvedValue(
+      batch('done', { applications: [{ organization_key: 'acme', application_key: 'my-api', version: '2026-01-02T03:04:05.000Z' }] })
     );
+
+    expect(await caughtAsync(follow)).toMatchObject({ status: 303, location: '/acme/my-api/2026-01-02T03:04:05.000Z' });
+  });
+
+  it('keeps asking while the batch is working', async () => {
+    client.getBatchById.mockResolvedValue(batch('in_progress'));
+
+    expect(await follow()).toMatchObject({ upload: { pending: true, errors: [] } });
+  });
+
+  it('says why a batch failed', async () => {
+    client.getBatchById.mockResolvedValue(batch('error', { errors: [{ message: 'Missing field[name]' }] }));
+
+    expect(await follow()).toMatchObject({ upload: { pending: false, errors: [{ message: 'Missing field[name]' }] } });
+  });
+
+  it('keeps asking through an outage, and stops for a batch that is not there', async () => {
+    client.getBatchById.mockRejectedValueOnce(new ApiException(new Response(null, { status: 503 }), 'down'));
+    expect(await follow()).toMatchObject({ upload: { pending: true, loadError: { status: 503 } } });
+
+    client.getBatchById.mockRejectedValueOnce(new ApiException(new Response(null, { status: 404 }), 'gone'));
+    expect(await follow()).toMatchObject({ upload: { pending: false, loadError: { status: 404 } } });
   });
 });

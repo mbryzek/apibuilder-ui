@@ -12,7 +12,7 @@ local fileFilter = new Filter { types { "file" } }
 applications = new Listing<AppGroup> {
   new { names { "platform" };         generators = module.singleGenerator("typescript", tsSrc); filter = platformFilter }
   new { names { "platform-storage" }; generators = module.singleGenerator("typescript", tsSrc); filter = fileFilter }
-  new { names { "apibuilder-spec"; "apibuilder"; "apibuilder-generator"; "platform-error" }
+  new { names { "apibuilder-spec"; "apibuilder"; "apibuilder-batch"; "apibuilder-generator"; "platform-error" }
                                       generators = module.singleGenerator("typescript", tsSrc) }
 }
 
