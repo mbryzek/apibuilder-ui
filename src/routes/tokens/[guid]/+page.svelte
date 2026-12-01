@@ -1,9 +1,8 @@
 <script lang="ts">
-  import PendingForm from '#lib/components/PendingForm.svelte';
   import type { ApiErrorItem } from '#lib/api/error-handler.ts';
   import type { Token } from '#generated/com-bryzek-platform.ts';
   import FormErrors from '#lib/components/FormErrors.svelte';
-  import Banner from '#lib/components/Banner.svelte';
+  import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 
   interface Props {
     data: { token: Token };
@@ -11,8 +10,6 @@
   }
 
   let { data, form: formResult }: Props = $props();
-
-  let confirmDelete = $state(false);
 
   const token = $derived(data.token);
 </script>
@@ -56,20 +53,10 @@
   </div>
 
   <div>
-    {#if confirmDelete}
-      <Banner class="">
-        <p class="mb-3 text-sm">Are you sure you want to delete this token? This cannot be undone.</p>
-        <PendingForm action="?/delete" class="flex gap-3">
-          {#snippet children(pending)}
-            <button type="submit" class="btn-danger" disabled={pending}>
-              {pending ? 'Deleting…' : 'Yes, Delete'}
-            </button>
-            <button type="button" class="btn-secondary" disabled={pending} onclick={() => (confirmDelete = false)}>Cancel</button>
-          {/snippet}
-        </PendingForm>
-      </Banner>
-    {:else}
-      <button type="button" class="btn-danger" onclick={() => (confirmDelete = true)}>Delete Token</button>
-    {/if}
+    <ConfirmDelete noun="Token" action="?/delete" resetKey={token.id}>
+      {#snippet message()}
+        Are you sure you want to delete this token? This cannot be undone.
+      {/snippet}
+    </ConfirmDelete>
   </div>
 </div>

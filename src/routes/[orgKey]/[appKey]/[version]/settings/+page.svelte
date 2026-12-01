@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import PendingForm from '#lib/components/PendingForm.svelte';
   import type { Service } from '#generated/com-bryzek-apibuilder-spec.ts';
   import VisibilitySelect from '#lib/components/VisibilitySelect.svelte';
   import FormErrors from '#lib/components/FormErrors.svelte';
+  import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
   import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
   import type { ApplicationState } from './+page.server.ts';
 
@@ -20,7 +22,6 @@
   let { data, form }: Props = $props();
 
   const service = $derived(data.service);
-  let showDeleteConfirm = $state(false);
 </script>
 
 <svelte:head>
@@ -65,22 +66,12 @@
     <div class="card border border-red-200">
       <h3 class="mb-4 text-lg font-semibold text-red-700">Danger Zone</h3>
 
-      {#if !showDeleteConfirm}
-        <p class="text-ab-gray mb-4 text-sm">Permanently delete this application and all its versions. This cannot be undone.</p>
-        <button class="btn-danger" onclick={() => (showDeleteConfirm = true)}> Delete Application </button>
-      {:else}
-        <p class="mb-4 text-sm font-medium text-red-700">
+      <p class="text-ab-gray mb-4 text-sm">Permanently delete this application and all its versions. This cannot be undone.</p>
+      <ConfirmDelete noun="Application" action="?/deleteApp" resetKey="{page.params.orgKey}/{page.params.appKey}">
+        {#snippet message()}
           Are you sure you want to delete <strong>{service.name}</strong>? This action cannot be undone.
-        </p>
-        <PendingForm action="?/deleteApp" class="flex gap-3">
-          {#snippet children(pending)}
-            <button type="submit" class="btn-danger" disabled={pending}>
-              {pending ? 'Deleting…' : 'Yes, Delete Application'}
-            </button>
-            <button type="button" class="btn-secondary" disabled={pending} onclick={() => (showDeleteConfirm = false)}> Cancel </button>
-          {/snippet}
-        </PendingForm>
-      {/if}
+        {/snippet}
+      </ConfirmDelete>
     </div>
   {:else}
     <div class="card">

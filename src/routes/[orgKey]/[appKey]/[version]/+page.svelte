@@ -7,7 +7,7 @@
   import type { WatchState } from './+page.server.ts';
   import SpecTabs from '#lib/components/spec/SpecTabs.svelte';
   import FormErrors from '#lib/components/FormErrors.svelte';
-  import Banner from '#lib/components/Banner.svelte';
+  import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 
   interface Props {
     data: {
@@ -34,16 +34,14 @@
   /**
    * What the reader typed or opened belongs to ONE spec. SvelteKit reuses this page for a link to
    * another spec on the same route (an imported type, the Imports tab), so plain state carried a
-   * filter onto the next spec and an open delete confirmation onto a version nobody chose to
-   * delete. Each is a writable derived of the spec's path: assignable, and back to its default
-   * whenever the path changes.
+   * filter onto the next spec. It is a writable derived of the spec's path: assignable, and back to
+   * its default whenever the path changes. The delete confirmation resets the same way, on its own.
    */
   function resetOn<T>(key: string, initial: T): T {
     void key;
     return initial;
   }
   let searchQuery = $derived(resetOn(versionBase, ''));
-  let showDeleteConfirm = $derived(resetOn(versionBase, false));
 </script>
 
 <FormErrors errors={form?.errors} />
@@ -137,32 +135,18 @@
       >
         + Upload
       </a>
-      {#if !showDeleteConfirm}
-        <button
-          type="button"
-          class="rounded-md border border-red-300 px-3.5 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-600 hover:text-white"
-          onclick={() => (showDeleteConfirm = true)}>Delete Version</button
-        >
-      {/if}
     {/if}
   </div>
-</div>
 
-{#if data.isMember && showDeleteConfirm}
-  <Banner>
-    <p class="mb-3 text-sm font-medium">
-      Are you sure you want to delete version <strong>{version.version}</strong>? This action cannot be undone.
-    </p>
-    <PendingForm action="{versionBase}?/deleteVersion" class="flex gap-3">
-      {#snippet children(pending)}
-        <button type="submit" class="btn-danger" disabled={pending}>
-          {pending ? 'Deleting…' : 'Yes, Delete Version'}
-        </button>
-        <button type="button" class="btn-secondary" disabled={pending} onclick={() => (showDeleteConfirm = false)}>Cancel</button>
+  <!-- Last in the wrapping toolbar, so an open confirmation takes a full row of its own below it. -->
+  {#if data.isMember}
+    <ConfirmDelete noun="Version" action="{versionBase}?/deleteVersion" resetKey={versionBase} compact class="w-full">
+      {#snippet message()}
+        Are you sure you want to delete version <strong>{version.version}</strong>? This action cannot be undone.
       {/snippet}
-    </PendingForm>
-  </Banner>
-{/if}
+    </ConfirmDelete>
+  {/if}
+</div>
 
 <!--
   Keyed on the spec so a link to another one mounts a fresh SpecTabs: its tab choice resets and its

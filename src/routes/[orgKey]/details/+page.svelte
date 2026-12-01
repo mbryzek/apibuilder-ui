@@ -6,7 +6,7 @@
   import type { Visibility } from '#generated/com-bryzek-apibuilder.ts';
   import VisibilitySelect from '#lib/components/VisibilitySelect.svelte';
   import FormErrors from '#lib/components/FormErrors.svelte';
-  import Banner from '#lib/components/Banner.svelte';
+  import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 
   interface Props {
     data: {
@@ -19,7 +19,6 @@
   let { data, form: formResult }: Props = $props();
 
   const org = $derived(data.org);
-  let showDeleteConfirm = $state(false);
 </script>
 
 <svelte:head>
@@ -52,21 +51,11 @@
       <h2 class="mb-2 text-lg font-bold text-red-600">Danger Zone</h2>
       <p class="text-ab-gray mb-4 text-sm">Deleting an organization is permanent and cannot be undone.</p>
 
-      {#if showDeleteConfirm}
-        <Banner class="">
-          <p class="mb-3 text-sm">Are you sure you want to delete <strong>{org.name}</strong>?</p>
-          <PendingForm action="?/delete" class="flex gap-3">
-            {#snippet children(pending)}
-              <button type="submit" class="btn-danger" disabled={pending}>
-                {pending ? 'Deleting…' : 'Yes, delete'}
-              </button>
-              <button type="button" class="btn-secondary" disabled={pending} onclick={() => (showDeleteConfirm = false)}>Cancel</button>
-            {/snippet}
-          </PendingForm>
-        </Banner>
-      {:else}
-        <button type="button" class="btn-danger" onclick={() => (showDeleteConfirm = true)}>Delete Organization</button>
-      {/if}
+      <ConfirmDelete noun="Organization" action="?/delete" resetKey={org.key}>
+        {#snippet message()}
+          Are you sure you want to delete <strong>{org.name}</strong>? This cannot be undone.
+        {/snippet}
+      </ConfirmDelete>
     </div>
   {:else}
     <dl class="max-w-lg space-y-4">
