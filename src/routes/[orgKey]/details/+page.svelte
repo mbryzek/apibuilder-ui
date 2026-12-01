@@ -4,7 +4,7 @@
   import type { Organization } from '#generated/com-bryzek-apibuilder.ts';
   import type { ApiErrorItem } from '#lib/api/error-handler.ts';
   import type { Visibility } from '#generated/com-bryzek-apibuilder.ts';
-  import { OFFERED_VISIBILITIES } from '#lib/utils/visibility.ts';
+  import VisibilitySelect from '#lib/components/VisibilitySelect.svelte';
   import FormErrors from '#lib/components/FormErrors.svelte';
   import Banner from '#lib/components/Banner.svelte';
 
@@ -38,14 +38,7 @@
           <FormField label="Name" name="name" value={formResult?.name ?? org.name} />
           <FormField label="Key" name="key" value={formResult?.key ?? org.key} />
           <FormField label="Namespace" name="namespace" value={formResult?.namespace ?? org.namespace} />
-          <div>
-            <label for="visibility" class="text-ab-dark-blue mb-1 block text-sm font-medium">Visibility</label>
-            <select id="visibility" name="visibility" class="input-field w-full rounded-lg border px-3 py-2">
-              {#each OFFERED_VISIBILITIES as v (v)}
-                <option value={v} selected={(formResult?.visibility ?? org.visibility) === v}>{v}</option>
-              {/each}
-            </select>
-          </div>
+          <VisibilitySelect value={formResult?.visibility ?? org.visibility} />
           <div>
             <button type="submit" class="btn-primary" disabled={pending}>
               {pending ? 'Saving…' : 'Save Changes'}

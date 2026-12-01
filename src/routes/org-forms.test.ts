@@ -74,6 +74,24 @@ describe('create organization', () => {
 
     expect(result).toMatchObject({ status: 400, data: { name: 'Acme', namespace: '', key: 'acme', visibility: 'public' } });
   });
+
+  it('creates an organization-visible organization when no visibility was sent', async () => {
+    client.createOrganization.mockResolvedValue({ key: 'acme' });
+    const { visibility: _omitted, ...withoutVisibility } = TYPED;
+
+    await caughtAsync(() => invoke(createActions['default'], withoutVisibility));
+
+    expect(client.createOrganization).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { name: 'Acme', namespace: 'com.acme', key: 'acme', visibility: 'organization' } })
+    );
+  });
+
+  it('refuses a visibility outside the offered set, as edit does, rather than replacing it', async () => {
+    const result = await invoke(createActions['default'], { ...TYPED, visibility: 'everyone' });
+
+    expect(result).toMatchObject({ status: 400, data: { errors: [{ message: 'Visibility is required' }], visibility: null } });
+    expect(client.createOrganization).not.toHaveBeenCalled();
+  });
 });
 
 describe('edit organization', () => {

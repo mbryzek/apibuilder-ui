@@ -1,7 +1,7 @@
 <script lang="ts">
   import PendingForm from '#lib/components/PendingForm.svelte';
   import type { Service } from '#generated/com-bryzek-apibuilder-spec.ts';
-  import { OFFERED_VISIBILITIES } from '#lib/utils/visibility.ts';
+  import VisibilitySelect from '#lib/components/VisibilitySelect.svelte';
   import FormErrors from '#lib/components/FormErrors.svelte';
   import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
   import type { ApplicationState } from './+page.server.ts';
@@ -51,13 +51,7 @@
           {@const application = loaded.application}
           <PendingForm action="?/updateVisibility" class="space-y-4">
             {#snippet children(pending)}
-              <div>
-                <select name="visibility" class="input-field w-full" value={application.visibility}>
-                  {#each OFFERED_VISIBILITIES as v (v)}
-                    <option value={v}>{v}</option>
-                  {/each}
-                </select>
-              </div>
+              <VisibilitySelect value={application.visibility} />
               <button type="submit" class="btn-primary" disabled={pending}>
                 {pending ? 'Updating…' : 'Update Visibility'}
               </button>

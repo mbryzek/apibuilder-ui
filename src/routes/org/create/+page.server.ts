@@ -5,11 +5,10 @@ import { apiBuilderClient, getSessionHeaders } from '#lib/api/clients.ts';
 import { handleApiCall, isApiError } from '#lib/api/error-handler.ts';
 import { actionFail } from '#lib/api/action-error.ts';
 import { requireAuthForAction, requireAuthLoad } from '#lib/server/auth.ts';
-import { optionalString, requiredEnum, requiredString } from '#lib/server/form.ts';
+import { readOrganizationForm } from '#lib/server/organization-form.ts';
 import { redirectWithFlash } from '#lib/server/flash.ts';
-import type { Organization, OrganizationForm } from '#generated/com-bryzek-apibuilder.ts';
+import type { Organization } from '#generated/com-bryzek-apibuilder.ts';
 import { Visibility } from '#generated/com-bryzek-apibuilder.ts';
-import { OFFERED_VISIBILITIES } from '#lib/utils/visibility.ts';
 
 export const load: PageServerLoad = requireAuthLoad;
 
@@ -20,22 +19,12 @@ export const actions: Actions = {
     // answer is a 503 there, where a redirect to /login would drop everything typed below.
     const session = requireAuthForAction(locals);
 
-    const formData = await request.formData();
-    const name = requiredString(formData, 'name');
-    const namespace = requiredString(formData, 'namespace');
-    const key = optionalString(formData, 'key');
-    const visibility = requiredEnum(formData, 'visibility', OFFERED_VISIBILITIES) ?? Visibility.Organization;
-    // Travels back with every refusal, so a submission the server turns down keeps what was typed.
-    const values = { name: name ?? '', namespace: namespace ?? '', key: key ?? '', visibility };
-
-    if (!name || !namespace) {
-      return fail(400, { errors: [{ message: 'Name and namespace are required' }], ...values });
+    // An absent visibility is the create default; one outside the offered set is refused.
+    const read = readOrganizationForm(await request.formData(), { visibilityWhenAbsent: Visibility.Organization });
+    if (!read.ok) {
+      return fail(400, { errors: [{ message: read.refusal }], ...read.values });
     }
-
-    const body: OrganizationForm = { name, namespace, visibility };
-    if (key) {
-      body.key = key;
-    }
+    const { form: body, values } = read;
 
     const headers = getSessionHeaders(session.id);
     const response = await handleApiCall<Organization>(() =>
