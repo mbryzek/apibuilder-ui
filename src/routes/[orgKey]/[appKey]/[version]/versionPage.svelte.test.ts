@@ -9,7 +9,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import Page from './+page.svelte';
 import { page } from '#lib/test-support/app-state.svelte.ts';
-import { operation, service } from '#lib/test-support/fixtures.ts';
+import { model, resource, service } from '#lib/test-support/fixtures.ts';
 
 let target: HTMLElement;
 let component: Record<string, unknown> | undefined;
@@ -17,8 +17,8 @@ let component: Record<string, unknown> | undefined;
 const props = $state({
   data: {
     service: service({
-      resources: [{ type: 'user', plural: 'users', operations: [operation()], attributes: {} }],
-      models: [{ name: 'user', plural: 'users', fields: [], attributes: {} }]
+      resources: [resource('user')],
+      models: [model('user')]
     }),
     version: { version: '1.0.0' },
     isMember: true,

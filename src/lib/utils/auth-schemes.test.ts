@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AuthScheme, Operation, Resource, Service } from '#generated/com-bryzek-apibuilder-spec.ts';
+import type { AuthScheme, Service } from '#generated/com-bryzek-apibuilder-spec.ts';
 import { Method } from '#generated/com-bryzek-apibuilder-spec.ts';
 import { authSchemeAnchorId, authSchemes, declaresAuthScheme, isAuthSchemeAnchor, operationsProtectedBy } from './auth-schemes';
-import { operation, service } from '#lib/test-support/fixtures.ts';
-
-function resource(type: string, operations: Operation[]): Resource {
-  return { type, plural: `${type}s`, operations, attributes: {} };
-}
+import { operation, resource, service } from '#lib/test-support/fixtures.ts';
 
 function scheme(type: string): AuthScheme {
   return { type, attributes: {} };
@@ -67,13 +63,15 @@ describe('operationsProtectedBy', () => {
   const svc = service({
     auth_schemes: [scheme('hackathon_admin')],
     resources: [
-      resource('event', [
-        operation({ method: Method.Get, path: '/admin/events', auth: 'hackathon_admin' }),
-        operation({ method: Method.Post, path: '/admin/events', auth: 'hackathon_admin' }),
-        operation({ method: Method.Get, path: '/admin/events/public-feed', auth: 'none' }),
-        operation({ method: Method.Get, path: '/events' })
-      ]),
-      resource('user', [operation({ method: Method.Get, path: '/admin/users', auth: 'hackathon_admin' })])
+      resource('event', {
+        operations: [
+          operation({ method: Method.Get, path: '/admin/events', auth: 'hackathon_admin' }),
+          operation({ method: Method.Post, path: '/admin/events', auth: 'hackathon_admin' }),
+          operation({ method: Method.Get, path: '/admin/events/public-feed', auth: 'none' }),
+          operation({ method: Method.Get, path: '/events' })
+        ]
+      }),
+      resource('user', { operations: [operation({ method: Method.Get, path: '/admin/users', auth: 'hackathon_admin' })] })
     ]
   });
 

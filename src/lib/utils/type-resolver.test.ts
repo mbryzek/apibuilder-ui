@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Service } from '#generated/com-bryzek-apibuilder-spec.ts';
 import { resolveType, type TypeWrapper } from './type-resolver';
-import { service } from '#lib/test-support/fixtures.ts';
+import { enumeration, model, service, union } from '#lib/test-support/fixtures.ts';
 
 /**
  * The property under test is that `innerType` is what a table cell SHOWS and `href`/`anchor` is
@@ -17,10 +17,6 @@ function importedService(namespace: string, overrides: Partial<Service> = {}): S
     ...overrides
   });
 }
-
-const model = (name: string) => ({ name, plural: `${name}s`, fields: [], attributes: {} });
-const enumType = (name: string) => ({ name, plural: `${name}s`, values: [], attributes: {} });
-const union = (name: string) => ({ name, plural: `${name}s`, variants: [], attributes: {} });
 
 describe('resolveType', () => {
   describe('primitives', () => {
@@ -66,7 +62,7 @@ describe('resolveType', () => {
   describe('local types', () => {
     it.each([
       ['model', service({ models: [model('user')] })],
-      ['enum', service({ enums: [enumType('user')] })],
+      ['enum', service({ enums: [enumeration('user')] })],
       ['union', service({ unions: [union('user')] })],
       ['interface', service({ interfaces: [model('user')] })]
     ])('anchors a local %s to itself', (_kind, svc) => {

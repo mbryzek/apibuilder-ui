@@ -3,10 +3,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import TypeLink from './TypeLink.svelte';
-import { service } from '#lib/test-support/fixtures.ts';
+import { model, service } from '#lib/test-support/fixtures.ts';
 import type { Service } from '#generated/com-bryzek-apibuilder-spec.ts';
-
-const model = (name: string) => ({ name, plural: `${name}s`, fields: [], attributes: {} });
 
 const svc = service({
   models: [model('user')],

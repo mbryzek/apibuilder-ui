@@ -10,11 +10,7 @@ import OrgSwitcher from './OrgSwitcher.svelte';
 import Header from './Header.svelte';
 import { page } from '$app/state';
 import type { MyOrgs } from '#lib/my-orgs.ts';
-import type { Organization } from '#generated/com-bryzek-apibuilder.ts';
-
-function organization(key: string): Organization {
-  return { guid: `guid-${key}`, key, name: `${key} name`, namespace: `io.${key}`, visibility: 'organization' } as unknown as Organization;
-}
+import { organization } from '#lib/test-support/fixtures.ts';
 
 let target: HTMLElement;
 let component: Record<string, unknown> | undefined;
@@ -80,7 +76,7 @@ describe('the organization switcher', () => {
   });
 
   it('cuts a name longer than 12 characters and keeps the full name as its title', async () => {
-    const long = { ...organization('playbook'), name: 'Playbook Systems' } as Organization;
+    const long = organization('playbook', { name: 'Playbook Systems' });
     await openWith({ orgs: [long, organization('bryzek')], loadError: null });
 
     expect(button().textContent?.trim()).toBe('Playbook Sys...');

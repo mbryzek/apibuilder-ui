@@ -3,20 +3,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mount, unmount, flushSync, tick, type ComponentProps } from 'svelte';
 import SpecTabs from './SpecTabs.svelte';
-import { operation, service } from '#lib/test-support/fixtures.ts';
-import type { Enum, Model, Resource } from '#generated/com-bryzek-apibuilder-spec.ts';
-
-function model(name: string): Model {
-  return { name, plural: `${name}s`, fields: [], attributes: {} };
-}
-
-function enumeration(name: string): Enum {
-  return { name, plural: `${name}s`, values: [], attributes: {} };
-}
-
-function resource(type: string): Resource {
-  return { type, plural: `${type}s`, operations: [operation()], attributes: {} };
-}
+import { enumeration, model, resource, service } from '#lib/test-support/fixtures.ts';
 
 /** A service with something in three of the tabbed sections, so a filter has somewhere to miss. */
 const populated = service({

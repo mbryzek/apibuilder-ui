@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { expectWithinBudget } from '#lib/telemetry/testing.ts';
 import { suiteRecord } from '#lib/telemetry/budgetRecord.ts';
 import { answer, hardLoad, hardLoadEvent, routeLoads } from '#lib/test-support/screenBudget.ts';
+import { membership, organization } from '#lib/test-support/fixtures.ts';
+import { MembershipRole, type OrganizationDetail } from '#generated/com-bryzek-apibuilder.ts';
 
 // The platform record the run read before it started (`budgetRecord.ts`).
 const budgets = suiteRecord('apibuilder-ui');
@@ -24,8 +26,11 @@ const modules = import.meta.glob([
 function asAdmin(input: RequestInfo | URL): Response {
   const url = new URL(input instanceof Request ? input.url : String(input), 'https://apibuilder.org');
   if (url.pathname.endsWith('/detail')) {
-    const organization = { guid: 'o-1', key: 'org', name: 'Org', namespace: 'io.org', visibility: 'organization' };
-    return new Response(JSON.stringify({ organization, memberships: [{ guid: 'm-1', role: 'admin' }] }), {
+    const detail: OrganizationDetail = {
+      organization: organization('org'),
+      memberships: [membership('org', { role: MembershipRole.Admin })]
+    };
+    return new Response(JSON.stringify(detail), {
       status: 200,
       headers: { 'content-type': 'application/json' }
     });

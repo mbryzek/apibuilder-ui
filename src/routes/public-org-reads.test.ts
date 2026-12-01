@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { session } from '#lib/test-support/fixtures.ts';
+import { membership, organization, session } from '#lib/test-support/fixtures.ts';
+import { MembershipRole, Visibility } from '#generated/com-bryzek-apibuilder.ts';
 import { mockApiClients } from '#lib/test-support/mocks.ts';
 import { caughtAsync } from '#lib/test-support/throws.ts';
 
@@ -25,7 +26,7 @@ const { GET: generatorDownload } = await import('./[orgKey]/[appKey]/[version]/[
 const { load: searchLoad } = await import('./search/+page.server');
 const { load: siteHistoryLoad } = await import('./history/+page.server');
 
-const ORG = { id: 'org-1', key: 'public-org', name: 'Public', namespace: 'io.public', visibility: 'public', domains: [] };
+const ORG = organization('public-org', { visibility: Visibility.Public });
 
 function loadOrg(locals: App.Locals) {
   return orgLayoutLoad({ params: { orgKey: 'public-org' }, locals } as unknown as Parameters<typeof orgLayoutLoad>[0]);
@@ -88,10 +89,7 @@ describe('the organization layout, signed in', () => {
   it('reads a member, and an admin, from the memberships the detail carries', async () => {
     client.getOrganizationDetail.mockResolvedValue({
       organization: ORG,
-      memberships: [
-        { guid: 'm-1', role: 'member' },
-        { guid: 'm-2', role: 'admin' }
-      ]
+      memberships: [membership('public-org'), membership('public-org', { id: 'm-admin', role: MembershipRole.Admin })]
     });
 
     const data = (await loadOrg({ session: session() })) as { isMember: boolean; isAdmin: boolean; membershipLoadError: unknown };
@@ -102,7 +100,7 @@ describe('the organization layout, signed in', () => {
   });
 
   it('reads a member who is not an admin', async () => {
-    client.getOrganizationDetail.mockResolvedValue({ organization: ORG, memberships: [{ guid: 'm-1', role: 'member' }] });
+    client.getOrganizationDetail.mockResolvedValue({ organization: ORG, memberships: [membership('public-org')] });
 
     const data = (await loadOrg({ session: session() })) as { isMember: boolean; isAdmin: boolean };
 

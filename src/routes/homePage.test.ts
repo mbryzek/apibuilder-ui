@@ -8,8 +8,9 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import Page from './+page.svelte';
-import { session } from '#lib/test-support/fixtures.ts';
-import { parameterBounds } from '#generated/com-bryzek-apibuilder.ts';
+import { membership, organization as orgFixture, session } from '#lib/test-support/fixtures.ts';
+import { MembershipRole, Visibility, parameterBounds } from '#generated/com-bryzek-apibuilder.ts';
+import type { Organization } from '#generated/com-bryzek-apibuilder.ts';
 import { mockApiClients } from '#lib/test-support/mocks.ts';
 
 const client = vi.hoisted(() => ({
@@ -23,8 +24,9 @@ const { load } = await import('./+page.server');
 const { load: layoutLoad } = await import('./+layout.server');
 const { apiBuilderClient } = await import('#lib/api/clients.ts');
 
-function organization(key: string): Record<string, unknown> {
-  return { guid: `guid-${key}`, key, name: `${key} name`, namespace: `io.${key}`, visibility: 'public' };
+/** The home page lists public organizations to a signed-out visitor. */
+function organization(key: string): Organization {
+  return orgFixture(key, { visibility: Visibility.Public });
 }
 
 function unauthorized(): never {
@@ -35,10 +37,6 @@ function invokeLoad(locals: Partial<App.Locals>): ReturnType<typeof load> {
   // The page awaits what the root layout streams, as SvelteKit's parent() hands it over.
   const parent = async () => layoutLoad({ locals, cookies: { get: () => undefined, delete: () => {} } } as never);
   return load({ locals, parent } as never);
-}
-
-function membership(key: string): Record<string, unknown> {
-  return { guid: `m-${key}`, organization: organization(key), role: 'member' };
 }
 
 describe('home page load', () => {
@@ -94,7 +92,11 @@ describe('home page load', () => {
   });
 
   it('lists an organization once when the member holds two roles in it', async () => {
-    client.getMemberships.mockResolvedValue([membership('acme'), { ...membership('acme'), role: 'admin' }, membership('globex')]);
+    client.getMemberships.mockResolvedValue([
+      membership('acme'),
+      membership('acme', { id: 'm-acme-admin', role: MembershipRole.Admin }),
+      membership('globex')
+    ]);
 
     const data = await invokeLoad({ session: session() });
 
