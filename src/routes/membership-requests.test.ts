@@ -98,4 +98,19 @@ describe('the page stays admin-only', () => {
     await expect((load as (e: typeof event) => Promise<unknown>)(event)).rejects.toMatchObject({ status: 403 });
     expect(client.getMembershipRequests).not.toHaveBeenCalled();
   });
+
+  it('answers the outage, not a denial, when the layout could not read memberships', async () => {
+    const event = {
+      params: { orgKey: 'acme' },
+      locals: { session: session() },
+      url: new URL('http://localhost/acme/membership-requests'),
+      parent: async () => ({
+        isAdmin: false,
+        membershipLoadError: { status: 503, message: 'We could not load your memberships in this organization. Please try again.' }
+      })
+    };
+
+    await expect((load as (e: typeof event) => Promise<unknown>)(event)).rejects.toMatchObject({ status: 503 });
+    expect(client.getMembershipRequests).not.toHaveBeenCalled();
+  });
 });

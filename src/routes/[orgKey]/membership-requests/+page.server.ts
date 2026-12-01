@@ -11,7 +11,12 @@ import type { MembershipRequest } from '#generated/com-bryzek-apibuilder.ts';
 
 export const load: PageServerLoad = async (event) => {
   const session = requireAuth(event);
-  const { isAdmin } = await event.parent();
+  const { isAdmin, membershipLoadError } = await event.parent();
+  // Memberships the API could not read are an outage, not a denial: answering 403 would tell an
+  // administrator their access was revoked. Same rule as `requireOrgRole` in `#lib/server/auth.ts`.
+  if (membershipLoadError) {
+    throw error(membershipLoadError.status, membershipLoadError.message);
+  }
   if (!isAdmin) {
     throw error(403, 'Forbidden');
   }
