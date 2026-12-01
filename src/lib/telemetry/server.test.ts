@@ -5,7 +5,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { telemetryHandler } from './endpoint';
 import { ctx, later } from './context';
 import { decodeLogs } from './otlp.test.decode';
-import { VIEW_HEADER, type CallContext } from './recorder';
+import { PART_HEADER, VIEW_HEADER, type CallContext } from './recorder';
 import { LostHalves } from './report';
 import {
   ABANDONED_AFTER_MS,
@@ -41,8 +41,12 @@ function hookEvent(
   };
 }
 
+/** The part headers each call `getIssue` made sent, in order. */
+const sentParts: (string | undefined)[] = [];
+
 function getIssue(context: CallContext): Promise<number> {
   return context.recorder.call(context, 'getIssue', async (note) => {
+    sentParts.push(note.headers('https://api.test/issues/1')[PART_HEADER]);
     note.response(new Response('{}'));
     return 1;
   });
@@ -222,15 +226,18 @@ describe('screenReportHandle', () => {
     await handle({ event: refresh(), resolve: async () => new Response('{}') });
     await waitUntil.mock.calls[0]![0];
     expect(fetch).not.toHaveBeenCalled();
+    sentParts.length = 0;
     await handle({
       event: refresh(),
       resolve: async (e) => {
         await getIssue(ctx(e));
         await getIssue(ctx(e));
+        await later(ctx(e), 'chrome', (c) => getIssue(c));
         return new Response('{}');
       }
     });
     await waitUntil.mock.calls[1]![0];
+    expect(sentParts).toEqual(['poll:refresh', 'poll:refresh', 'poll:refresh']);
     const record = decodeLogs(fetch.mock.calls[0]![1]?.body as Uint8Array);
     expect(record.attributes['screen.view']).toBe(VIEW);
     expect(record.attributes['screen.navigation']).toBeUndefined();
@@ -238,6 +245,7 @@ describe('screenReportHandle', () => {
     expect(record.attributes['screen.poll.count']).toBe(1);
     expect(record.attributes['screen.poll.refresh.count']).toBe(1);
     expect(record.attributes['screen.poll.max_calls']).toBe(2);
+    expect(record.attributes['screen.later.max_calls']).toBe(1);
   });
 
   it("keeps the Worker alive with the app's waitUntil where the platform carries none", async () => {

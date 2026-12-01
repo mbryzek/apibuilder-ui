@@ -228,7 +228,11 @@ function skipped(event: HookEvent, config: ScreenReportConfig): boolean {
   return event.route.id === null || path === TELEMETRY_PATH || (config.skip?.(path) ?? false);
 }
 
-/** A refresh's half: its load's calls are one tick of the view's `refresh` poll, which its view already loaded once. */
+/**
+ * A refresh's half: its load's calls are one tick of the view's `refresh` poll, which its view
+ * already loaded once. Every call of the request went out naming the tick (`sentAs`), so the API's
+ * lines of a refresh are told apart from the view's load. ISS-209382
+ */
 export function asRefresh(half: ReportHalf): ReportHalf {
   const part = `poll:${REFRESH_POLL}`;
   return {
@@ -315,7 +319,11 @@ export function screenReportHandle(
       kind = requestKind(event);
       const id = viewIdFor(event, kind);
       if (id !== null) {
-        view = new ViewRecorder(id, event.route.id, { side: 'server', clock: Date.now });
+        view = new ViewRecorder(id, event.route.id, {
+          side: 'server',
+          clock: Date.now,
+          ...(kind === 'refresh' ? { sentAs: `poll:${REFRESH_POLL}` } : {})
+        });
         (event.locals as { screenView?: ViewRecorder }).screenView = view;
       }
     } catch {

@@ -96,6 +96,15 @@ export interface RecorderOptions {
   startedAt?: number;
   /** The page's own origin, in a browser: a call to it may carry the view id. */
   origin?: string | null;
+  /**
+   * The part EVERY call is sent as, where it is not the call's own: a refresh's server half sends
+   * each call its request makes (the load's, and a later part's such as a layout's chrome) as
+   * `poll:refresh`, since the whole request is one tick of the view's `refresh` poll (`asRefresh`
+   * in `server.ts`). The API's lines of the tick then name the tick, so a view's load is read apart
+   * from its refresh ticks in an hour that holds both. The call is recorded under its own part.
+   * ISS-209382
+   */
+  sentAs?: string;
 }
 
 /** What the recorder knows about the code holding one context. */
@@ -159,6 +168,7 @@ export class ViewRecorder implements CallRecorder {
   readonly startedAt: number;
   private readonly clock: () => number;
   private readonly origin: string | null;
+  private readonly sentAs: string | null;
   private readonly scopes = new WeakMap<object, Scope>();
   private readonly polls = new Map<string, number>();
   /** Calls of each poll's current tick, and the most any one tick made: counted whether or not the call is carried. */
@@ -177,6 +187,7 @@ export class ViewRecorder implements CallRecorder {
     this.clock = options.clock ?? defaultClock;
     this.startedAt = options.startedAt ?? this.clock();
     this.origin = options.origin ?? null;
+    this.sentAs = options.sentAs ?? null;
   }
 
   /** Milliseconds since the view started. */
@@ -255,7 +266,7 @@ export class ViewRecorder implements CallRecorder {
         try {
           const counted = this.countsQueries(url);
           if (record !== null) record.queries_counted = counted;
-          return counted ? viewHeaders(this.view, context.part) : {};
+          return counted ? viewHeaders(this.view, this.sentAs ?? context.part) : {};
         } catch {
           return {};
         }

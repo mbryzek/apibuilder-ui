@@ -113,6 +113,19 @@ describe('the view id header', () => {
     }
   });
 
+  it('sends every call as the part the view names for them all, and records each under its own', async () => {
+    const recorder = new ViewRecorder(VIEW, '/r', { side: 'server', sentAs: 'poll:refresh' });
+    await recorder.call(context(recorder), 'op', async (note) => {
+      expect(note.headers('https://api.test/x')).toEqual({ [VIEW_HEADER]: VIEW, [PART_HEADER]: 'poll:refresh' });
+      return 1;
+    });
+    await recorder.call(context(recorder, 'later:counts'), 'op', async (note) => {
+      expect(note.headers('https://api.test/x')).toEqual({ [VIEW_HEADER]: VIEW, [PART_HEADER]: 'poll:refresh' });
+      return 1;
+    });
+    expect(recorder.calls.map((call) => call.part)).toEqual(['load', 'later:counts']);
+  });
+
   it('sends the view id alone for a part no header can carry as it stands', async () => {
     const recorder = new ViewRecorder(VIEW, '/r', { side: 'server' });
     await recorder.call(context(recorder, 'poll:état'), 'op', async (note) => {
