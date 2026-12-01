@@ -28,8 +28,8 @@
     if (isMember) {
       items.push({ href: `${versionBase}/settings`, label: 'Settings' });
     }
-    items.push({ href: `${versionBase}/original`, label: 'Original', preloadOff: true });
-    items.push({ href: `${versionBase}/service.json`, label: 'service.json', preloadOff: true });
+    items.push({ href: `${versionBase}/original`, label: 'Original', endpoint: true });
+    items.push({ href: `${versionBase}/service.json`, label: 'service.json', endpoint: true });
     return items;
   });
 

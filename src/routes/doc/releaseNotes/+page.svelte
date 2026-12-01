@@ -639,10 +639,7 @@ model added: shipped_order_form`}
           <ul class="text-ab-dark-blue list-inside list-disc space-y-2">
             <li>
               Added a required, top level node named 'apibuilder' to the api.json upload. The initial purpose of this node is to capture the
-              version of the apibuilder specification used by that file. See <a
-                href="/doc/apiJson#apibuilder"
-                class="text-ab-blue hover:text-ab-dark-blue">api.json apibuilder</a
-              > for details.
+              version of the apibuilder specification used by that file.
             </li>
             <li>
               Add support for explicitly specifying 404 responses - users will now have to explicitly specify 404 for any responses that
@@ -1009,8 +1006,10 @@ model added: shipped_order_form`}
 
               <p class="mt-2 ml-6">
                 The apicollective/apibuilder-generator project uses imports as part of its declaration - the simplest way to get started is
-                to look at the <a href="/apicollective/apibuilder-generator/latest/original" class="text-ab-blue hover:text-ab-dark-blue"
-                  >api.json</a
+                to look at the <a
+                  href="/apicollective/apibuilder-generator/latest/original"
+                  data-sveltekit-reload
+                  class="text-ab-blue hover:text-ab-dark-blue">api.json</a
                 >
                 file for that service.
               </p>

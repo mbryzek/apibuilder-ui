@@ -64,3 +64,25 @@ describe('AppSidebar Clients section', () => {
     expect(clientLink('/acme/api/1.0.0/ts')?.className).toContain('bg-ab-blue');
   });
 });
+
+describe('AppSidebar endpoint links', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    target = document.createElement('div');
+    document.body.append(target);
+  });
+
+  afterEach(async () => {
+    if (component) await unmount(component);
+    component = undefined;
+  });
+
+  it('has the browser load the original and service.json, which no page route serves', () => {
+    render([]);
+
+    for (const file of ['original', 'service.json']) {
+      expect(clientLink(`/acme/api/1.0.0/${file}`)?.hasAttribute('data-sveltekit-reload')).toBe(true);
+    }
+    expect(clientLink('/acme/api/1.0.0/history')?.hasAttribute('data-sveltekit-reload')).toBe(false);
+  });
+});

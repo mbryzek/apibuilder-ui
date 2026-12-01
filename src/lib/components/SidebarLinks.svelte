@@ -4,6 +4,8 @@
     label: string;
     /** Turns off SvelteKit's hover preload, for a link whose page runs work when it is opened. */
     preloadOff?: boolean;
+    /** A `+server.ts` answers this URL. The client router can match it as a page, so the browser loads it. */
+    endpoint?: boolean;
   }
 </script>
 
@@ -38,6 +40,7 @@
         class="{base} text-sm font-medium transition-colors {currentPath === link.href ? active : inactive}"
         aria-current={currentPath === link.href ? 'page' : undefined}
         data-sveltekit-preload-data={link.preloadOff ? 'false' : undefined}
+        data-sveltekit-reload={link.endpoint ? '' : undefined}
         onclick={() => onchoose?.()}>{link.label}</a
       >
     </li>
