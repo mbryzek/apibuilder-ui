@@ -67,7 +67,7 @@ describe('operationsProtectedBy', () => {
         operations: [
           operation({ method: Method.Get, path: '/admin/events', auth: 'hackathon_admin' }),
           operation({ method: Method.Post, path: '/admin/events', auth: 'hackathon_admin' }),
-          operation({ method: Method.Get, path: '/admin/events/public-feed', auth: 'none' }),
+          operation({ method: Method.Get, path: '/admin/events/public-feed', auth: 'public' }),
           operation({ method: Method.Get, path: '/events' })
         ]
       }),
@@ -85,7 +85,7 @@ describe('operationsProtectedBy', () => {
 
   it('never matches an operation that carries no auth at all', () => {
     // An absent `auth` must not collide with a falsy scheme name — the exhaustive expectation
-    // above already shows `/events` (no auth) and the `none` operation are both left out.
+    // above already shows `/events` (no auth) and the `public` operation are both left out.
     expect(operationsProtectedBy(svc, '')).toEqual([]);
   });
 

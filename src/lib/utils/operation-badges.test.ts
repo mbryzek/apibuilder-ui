@@ -26,12 +26,22 @@ describe('operationAuthBadge', () => {
     expect(badge?.title).toContain('does not declare');
   });
 
-  it('marks the reserved `none` value explicitly public', () => {
-    // Worth a badge of its own: `none` is how one operation opts out of a protected resource.
-    const badge = operationAuthBadge(operation({ auth: 'none' }), svc);
+  it('marks the reserved `public` value explicitly public', () => {
+    // Worth a badge of its own: `public` is how one operation opts out of a protected resource.
+    const badge = operationAuthBadge(operation({ auth: 'public' }), svc);
     expect(badge?.kind).toBe('public');
     expect(badge?.label).toBe('public');
     expect(badge?.href).toBeNull();
+  });
+
+  it('reads `none` in stored JSON uploaded before `public` was reserved as public', () => {
+    expect(operationAuthBadge(operation({ auth: 'none' }), svc)?.kind).toBe('public');
+  });
+
+  it('links `none` to its card when the service declares a scheme of that type', () => {
+    // `none` is no longer reserved, so a current service may declare it as an ordinary scheme.
+    const declaring = service({ auth_schemes: [{ type: 'none', attributes: {} }] });
+    expect(operationAuthBadge(operation({ auth: 'none' }), declaring)?.kind).toBe('protected');
   });
 
   it('renders nothing when the field is absent', () => {

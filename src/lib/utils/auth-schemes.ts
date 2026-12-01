@@ -4,7 +4,14 @@ import type { AuthScheme, Service } from '#generated/com-bryzek-apibuilder-spec.
  * The reserved `operation.auth` value. It marks an operation explicitly public and, per the spec,
  * cannot be declared as an `auth_scheme.type` — so it never resolves to a scheme card.
  */
-export const PUBLIC_AUTH = 'none';
+export const PUBLIC_AUTH = 'public';
+
+/**
+ * The explicit-public marker stored service JSON can still carry: the parser accepted `none` before
+ * it reserved `public`, and this view renders versions uploaded then. It is only the marker when
+ * the service does not declare a scheme of that type, since `none` is no longer reserved.
+ */
+export const LEGACY_PUBLIC_AUTH = 'none';
 
 const ANCHOR_PREFIX = 'auth-scheme-';
 

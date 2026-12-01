@@ -1,5 +1,5 @@
 import type { Operation, Service } from '#generated/com-bryzek-apibuilder-spec.ts';
-import { authSchemeAnchorId, declaresAuthScheme, PUBLIC_AUTH } from './auth-schemes';
+import { authSchemeAnchorId, declaresAuthScheme, LEGACY_PUBLIC_AUTH, PUBLIC_AUTH } from './auth-schemes';
 
 /**
  * What `content_type` is when nobody sets it. The spec's own documentation states the default, and
@@ -10,7 +10,7 @@ export const DEFAULT_CONTENT_TYPE = 'application/json';
 
 export interface AuthBadge {
   /**
-   * `protected` reads as "an auth check is generated", `public` is the explicit `none` marker, and
+   * `protected` reads as "an auth check is generated", `public` is the explicit `public` marker, and
    * `undeclared` is a broken spec — an `auth` value the service never declares.
    */
   kind: 'protected' | 'public' | 'undeclared';
@@ -27,25 +27,26 @@ export interface AuthBadge {
  * Three cases, and the third is the reason this is a function rather than a template conditional:
  *
  * - a scheme type — the operation is protected, and the badge links to what that scheme is;
- * - `none` — explicitly public, which is worth showing because it is how an operation opts out of
- *   an otherwise-protected resource;
+ * - `public` — explicitly public, which is worth showing because it is how an operation opts out
+ *   of an otherwise-protected resource. Stored JSON uploaded before `public` was reserved says
+ *   `none`, which reads the same unless the service declares a scheme of that type;
  * - ABSENT — treated as public today, and rendered as nothing. Every operation of every service
  *   uploaded before `auth` existed is in this state, so a "public" badge on all of them would be a
  *   page of chips that distinguish nothing. The spec notes a future revision will require the
  *   field; when that lands, absent stops occurring rather than needing different handling here.
  */
+const publicBadge: AuthBadge = {
+  kind: 'public',
+  label: 'public',
+  href: null,
+  title: 'Explicitly public — generators emit no auth check for this operation.'
+};
+
 export function operationAuthBadge(operation: Operation, service: Service): AuthBadge | null {
   const auth = operation.auth?.trim();
   if (!auth) return null;
 
-  if (auth === PUBLIC_AUTH) {
-    return {
-      kind: 'public',
-      label: 'public',
-      href: null,
-      title: 'Explicitly public — generators emit no auth check for this operation.'
-    };
-  }
+  if (auth === PUBLIC_AUTH) return publicBadge;
 
   if (declaresAuthScheme(service, auth)) {
     return {
@@ -55,6 +56,8 @@ export function operationAuthBadge(operation: Operation, service: Service): Auth
       title: `Requires the ${auth} auth scheme.`
     };
   }
+
+  if (auth === LEGACY_PUBLIC_AUTH) return publicBadge;
 
   // The spec requires every `auth` value to be declared, so this is a broken service. The state
   // is carried in the LABEL and not only in the title: a title is unreachable on touch and

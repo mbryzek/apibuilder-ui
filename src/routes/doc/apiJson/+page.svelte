@@ -130,7 +130,7 @@
         Builder includes the major version number in the package name which allows service authors and clients to interact with multiple
         versions of the service where changes have been made in a non backwards compatible way.
       </li>
-      <li id="base_url"><em>baseUrl</em>: the base URL where this service is hosted. Must start with http.</li>
+      <li id="base_url"><em>base_url</em>: the base URL where this service is hosted. Must start with http.</li>
       <li id="description">
         <em>description</em>: optional description for what this service provides. Supports
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
@@ -452,7 +452,7 @@
         default path for a resource will be the plural.
       </li>
       <li>
-        <em>description</em>: optional description for what this model provides. Supports
+        <em>description</em>: optional description for what this interface provides. Supports
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
       </li>
       <li><em>fields</em>: JSON Array of 0 or more <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Fields</a>.</li>
@@ -716,7 +716,7 @@
       <li>
         <em>auth</em>: optional <a href="#auth_scheme" class="text-ab-blue hover:text-ab-dark-blue underline">auth_scheme</a>
         <code>type</code>
-        protecting this operation, or the reserved value <code>none</code> to mark it explicitly public. Overrides any resource-level
+        protecting this operation, or the reserved value <code>public</code> to mark it explicitly public. Overrides any resource-level
         default. See the <a href="/doc/auth" class="text-ab-blue hover:text-ab-dark-blue underline">Authentication</a> guide.
       </li>
       <li>
@@ -864,7 +864,7 @@
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this service. Attributes are used to add custom extensions to
+        <em>attributes</em>: JSON array defining additional meta data about this response. Attributes are used to add custom extensions to
         API Builder and are typically used by generators to enable advanced code generation. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
@@ -929,7 +929,7 @@
     <p class="text-ab-dark-blue mb-2">where:</p>
     <ul class="text-ab-dark-blue mb-4 list-disc space-y-2 pl-6">
       <li>
-        <em>type</em>: unique identifier referenced by <code>operation.auth</code>. The reserved value <code>none</code> cannot be used as an
+        <em>type</em>: unique identifier referenced by <code>operation.auth</code>. The reserved value <code>public</code> cannot be used as an
         auth_scheme type; it is the explicit-public marker on operations.
       </li>
       <li><em>description</em>: optional human-readable description of the scheme.</li>
