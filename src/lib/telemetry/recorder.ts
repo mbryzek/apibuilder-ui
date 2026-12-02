@@ -78,7 +78,11 @@ export interface RecordedCall {
   end_ms: number | null;
   /** Null when no answer arrived: the request itself failed, or is still in flight. */
   status: number | null;
-  /** The answer's declared size; null where it declared none. */
+  /**
+   * The answer's size: its declared Content-Length, or on the server, where an answer declares none
+   * or declares its encoded size (a gzipped or chunked answer), the bytes read from its body. Null
+   * where neither was read. ISS-230922
+   */
   bytes: number | null;
   /** Issued after the code making it awaited an earlier call. */
   waited: boolean;
@@ -158,6 +162,23 @@ function declaredBytes(response: Response): number | null {
   if (length === null) return null;
   const bytes = Number(length);
   return Number.isFinite(bytes) && bytes >= 0 ? bytes : null;
+}
+
+/** Whether the answer's Content-Length, if any, counts its encoded bytes rather than the body a caller reads. */
+function encoded(response: Response): boolean {
+  const encoding = response.headers.get('content-encoding')?.trim().toLowerCase();
+  return encoding !== undefined && encoding !== '' && encoding !== 'identity';
+}
+
+/** The bytes `body` carries, read to its end. */
+async function bodyBytes(body: ReadableStream<Uint8Array>): Promise<number> {
+  const reader = body.getReader();
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return total;
+    total += value.byteLength;
+  }
 }
 
 export class ViewRecorder implements CallRecorder {
@@ -275,7 +296,11 @@ export class ViewRecorder implements CallRecorder {
         try {
           if (record === null) return;
           record.status = response.status;
-          record.bytes = declaredBytes(response);
+          if (this.side === 'server' && (encoded(response) || declaredBytes(response) === null)) {
+            this.countBody(record, response);
+          } else {
+            record.bytes = declaredBytes(response);
+          }
         } catch {
           // As above.
         }
@@ -308,6 +333,33 @@ export class ViewRecorder implements CallRecorder {
       resumedScope.resumed += 1;
     };
     return tracked;
+  }
+
+  /**
+   * Fills `record.bytes` from what `response`'s body carries, read from a clone so the caller's own
+   * read is untouched. Only the server half counts: there the API's gzipped and chunked answers
+   * declare no size (a Worker's fetch decodes them), and the view's settle waits for the count, so
+   * the half is sent with it. A browser keeps the declared size, so it never holds a second copy of
+   * every answer. ISS-230922
+   */
+  private countBody(record: RecordedCall, response: Response): void {
+    if (response.body === null) {
+      record.bytes = 0;
+      return;
+    }
+    if (response.bodyUsed) return;
+    const body = response.clone().body;
+    if (body === null) return;
+    this.pend(
+      bodyBytes(body).then(
+        (bytes) => {
+          record.bytes = bytes;
+        },
+        () => {
+          // An answer whose body failed to read keeps no size; the caller's own read reports it.
+        }
+      )
+    );
   }
 
   /** One tick of the poll `name`; the report carries each poll's count. Calls of `poll:<name>` from here count toward this tick. */

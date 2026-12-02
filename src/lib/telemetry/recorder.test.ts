@@ -81,6 +81,54 @@ describe('ViewRecorder.call', () => {
   });
 });
 
+describe('the answer size', () => {
+  const body = JSON.stringify({ items: 'x'.repeat(20_000) });
+  const size = new TextEncoder().encode(body).byteLength;
+
+  async function recorded(side: 'server' | 'browser', response: () => Response, read = true): Promise<number | null> {
+    const recorder = new ViewRecorder(VIEW, '/r', { side });
+    await recorder.call(context(recorder), 'op', async (note) => {
+      const answer = response();
+      note.response(answer);
+      return read ? answer.json() : null;
+    });
+    await recorder.settled();
+    return recorder.calls[0]?.bytes ?? null;
+  }
+
+  it('reads the size from the body on the server where the answer declares none', async () => {
+    expect(await recorded('server', () => new Response(body))).toBe(size);
+  });
+
+  it("reads the body's size, not the declared encoded one, for an encoded answer on the server", async () => {
+    const gzipped = (): Response => new Response(body, { headers: { 'content-encoding': 'gzip', 'content-length': '512' } });
+    expect(await recorded('server', gzipped)).toBe(size);
+  });
+
+  it('counts the body even where the caller never reads it', async () => {
+    expect(await recorded('server', () => new Response(body), false)).toBe(size);
+  });
+
+  it('leaves the caller its own read of the body', async () => {
+    const recorder = new ViewRecorder(VIEW, '/r', { side: 'server' });
+    const parsed = await recorder.call(context(recorder), 'op', async (note) => {
+      const answer = new Response(body);
+      note.response(answer);
+      return answer.json();
+    });
+    expect(parsed).toEqual(JSON.parse(body));
+  });
+
+  it('records an answer with no body as no bytes on the server', async () => {
+    expect(await recorded('server', () => new Response(null, { status: 204 }), false)).toBe(0);
+  });
+
+  it('keeps the declared size in a browser, reading no body', async () => {
+    expect(await recorded('browser', () => new Response(body))).toBeNull();
+    expect(await recorded('browser', () => answered(200, 42), false)).toBe(42);
+  });
+});
+
 describe('the view id header', () => {
   it('goes on every server call', async () => {
     const recorder = new ViewRecorder(VIEW, '/r', { side: 'server' });
