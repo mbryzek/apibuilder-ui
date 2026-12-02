@@ -11,15 +11,16 @@
   <h1 class="text-ab-dark-blue mb-4 text-2xl font-bold">Code Generators</h1>
 
   <p class="text-ab-dark-blue mb-4 text-lg leading-relaxed">
-    Every generator produces a single, self-contained file your agent can drop into the project. No dependency resolution. No configuration.
-    Just working code that the compiler can verify against your implementation.
+    Every generator writes a few self-contained files your agent can drop into the project. No dependency resolution. No configuration. Just
+    working code that the compiler can verify against your implementation.
   </p>
 
   <div class="card mb-8">
     <h2 class="text-ab-dark-blue mb-3 text-lg font-semibold">Design Principles</h2>
     <ul class="text-ab-dark-blue ml-2 space-y-3">
       <li>
-        <strong>Single file</strong> — One fully contained, fully functional file per generator. Drop it in and go.
+        <strong>Self-contained output</strong> — Each generator writes the few files its job needs (a client with its models, controllers with
+        their service traits), complete on their own. Drop them in and go.
       </li>
       <li>
         <strong>Minimal dependencies</strong> — Uses native framework dependencies. No extra libraries to manage.

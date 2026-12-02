@@ -604,11 +604,11 @@ API Builder supports a rich set of primitive types common on the web. For type-s
 
 ## Code Generators
 
-Every generator produces a single, self-contained file your agent can drop into the project. No dependency resolution. No configuration. Just working code that the compiler can verify against your implementation.
+Every generator writes a few self-contained files your agent can drop into the project. No dependency resolution. No configuration. Just working code that the compiler can verify against your implementation.
 
 ### Design Principles
 
-- **Single file** — One fully contained, fully functional file per generator. Drop it in and go.
+- **Self-contained output** — Each generator writes the few files its job needs (a client with its models, controllers with their service traits), complete on their own. Drop them in and go.
 - **Minimal dependencies** — Uses native framework dependencies. No extra libraries to manage.
 - **Readable output** — Generated code you'd be proud to commit. Indistinguishable from hand-written.
 
