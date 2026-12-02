@@ -35,6 +35,11 @@ export default defineConfig({
     conditions: ['browser']
   },
   test: {
+    // Vitest's 5s/10s defaults catch contention on a shared runner, not a hang: a suite's first test
+    // pays its whole cold cost (the transformed import, a cold parse), and a descheduled worker
+    // lands that stall inside one test. 30s still bounds a genuine hang. ISS-6845 ISS-222365
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     // The screen budget record, read once before the first spec (DES-139972).
     globalSetup: ['src/lib/test/budgetRecord.setup.ts'],
     // playwright/ is in here for its helpers only: the e2e specs themselves need two running
