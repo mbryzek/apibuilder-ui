@@ -46,7 +46,7 @@
           <li><a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Field</a></li>
           <li><a href="#interface" class="text-ab-blue hover:text-ab-dark-blue underline">Interface</a></li>
           <li><a href="#union" class="text-ab-blue hover:text-ab-dark-blue underline">Union</a></li>
-          <li><a href="#unionType" class="text-ab-blue hover:text-ab-dark-blue underline">UnionType</a></li>
+          <li><a href="#variant" class="text-ab-blue hover:text-ab-dark-blue underline">Variant</a></li>
         </ul>
       </div>
       <div>
@@ -57,7 +57,6 @@
         <ul class="ml-8 space-y-0.5">
           <li><a href="#resource" class="text-ab-blue hover:text-ab-dark-blue underline">Resource</a></li>
           <li><a href="#operation" class="text-ab-blue hover:text-ab-dark-blue underline">Operation</a></li>
-          <li><a href="#body" class="text-ab-blue hover:text-ab-dark-blue underline">Body</a></li>
           <li><a href="#parameter" class="text-ab-blue hover:text-ab-dark-blue underline">Parameter</a></li>
           <li><a href="#response" class="text-ab-blue hover:text-ab-dark-blue underline">Response</a></li>
         </ul>
@@ -71,7 +70,6 @@
           <li><a href="#import" class="text-ab-blue hover:text-ab-dark-blue underline">Import</a></li>
           <li><a href="#auth_scheme" class="text-ab-blue hover:text-ab-dark-blue underline">AuthScheme</a></li>
           <li><a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a></li>
-          <li><a href="#annotation" class="text-ab-blue hover:text-ab-dark-blue underline">Annotation</a></li>
         </ul>
       </div>
     </div>
@@ -109,8 +107,7 @@
   "unions": <em>JSON Object of <a href="#union" class="text-ab-blue hover:text-ab-dark-blue underline">Union</a> (optional)</em>,
   "resources": <em>JSON Object of <a href="#resource" class="text-ab-blue hover:text-ab-dark-blue underline">Resource</a> (optional)</em>,
   "auth_schemes": <em>JSON Array of <a href="#auth_scheme" class="text-ab-blue hover:text-ab-dark-blue underline">AuthScheme</a> (optional)</em>,
-  "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>,
-  "annotations": <em>JSON Object of <a href="#annotation" class="text-ab-blue hover:text-ab-dark-blue underline">Annotation</a> (optional)</em>
+  "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
 }`}</CodeBlock
     >
 
@@ -125,10 +122,12 @@
       </li>
       <li id="namespace">
         <em>namespace</em>: specifies the namespace for this service. Namespace is primarily used when other services import definitions
-        from your service and in the code generators when defining things like package names. If not specified, we will automatically
-        generate a namespace based on [organization namespace].[formatted service name].[major version number]. Note that by default API
-        Builder includes the major version number in the package name which allows service authors and clients to interact with multiple
-        versions of the service where changes have been made in a non backwards compatible way.
+        from your service and in the code generators when defining things like package names. If not specified, the namespace is the
+        organization's namespace followed by each word of the application key, lower case and separated by dots: application
+        <code class="rounded bg-gray-100 px-1">my-api</code> in an organization whose namespace is
+        <code class="rounded bg-gray-100 px-1">com.example</code> gets <code class="rounded bg-gray-100 px-1">com.example.my.api</code>. No
+        version number is added; write one into the namespace yourself (e.g.
+        <code class="rounded bg-gray-100 px-1">com.example.api.v0</code>) if you want one in package names.
       </li>
       <li id="base_url"><em>base_url</em>: the base URL where this service is hosted. Must start with http.</li>
       <li id="description">
@@ -149,7 +148,7 @@
       </li>
       <li>
         <em>resources</em>: JSON object defining all of the resources in this API. The key of each object is the name of a type that this
-        resource represents. The type must be the name of a model or an enum. See
+        resource represents. The type must be the name of a model, an enum or a union. See
         <a href="#resource" class="text-ab-blue hover:text-ab-dark-blue underline">Resource</a>
       </li>
       <li>
@@ -159,16 +158,16 @@
         and the <a href="/doc/auth" class="text-ab-blue hover:text-ab-dark-blue underline">Authentication</a> guide.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this service. Attributes are used to add custom extensions to
+        <em>attributes</em>: JSON object defining additional meta data about this service. Attributes are used to add custom extensions to
         API Builder and are typically used by generators to enable advanced code generation. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
-      <li>
-        <em>annotations</em>: JSON array defining annotations or tags that can be applied to fields regardless of their type. Annotations
-        are intended to convey usage hints to consumers of the API. See
-        <a href="#annotation" class="text-ab-blue hover:text-ab-dark-blue underline">Annotations</a>
-      </li>
     </ul>
+
+    <p class="text-ab-dark-blue mb-4">
+      No other top-level element is accepted: an element not listed here is refused with
+      <code class="rounded bg-gray-100 px-1">Unrecognized element[...]</code>. The same holds for every declaration on this page.
+    </p>
   </div>
 
   <!-- Info -->
@@ -255,7 +254,7 @@
     "plural": <em>string (optional)</em>,
     "description": <em>string (optional)</em>,
     "values": <em>JSON Array of <a href="#enumValue" class="text-ab-blue hover:text-ab-dark-blue underline">EnumValue</a></em>,
-    "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+    "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
   }
 }`}</CodeBlock
     >
@@ -277,7 +276,7 @@
         <a href="#enumValue" class="text-ab-blue hover:text-ab-dark-blue underline">EnumValue</a>.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this enum for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this enum for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -293,7 +292,7 @@
   "name": <em>string</em>,
   "value": <em>string (optional)</em>,
   "description": <em>string (optional)</em>,
-  "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+  "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
 }`}</CodeBlock
     >
 
@@ -306,7 +305,7 @@
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this enum value for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this enum value for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -324,7 +323,7 @@
     "plural": <em>string (optional)</em>,
     "interfaces": <em>JSON Array of type string where each value indicates the name of a declared interface (optional)</em>,
     "fields": <em>JSON Array of <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Field</a></em>,
-    "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+    "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
   }
 }`}</CodeBlock
     >
@@ -349,7 +348,7 @@
         <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Field</a>.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this model for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this model for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -370,8 +369,7 @@
   "example": <em>string (optional)</em>,
   "minimum": <em>long (optional)</em>,
   "maximum": <em>long (optional)</em>,
-  "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>,
-  "annotations": <em>JSON Array of type string where each value indicates the name of a declared annotation (optional)</em>
+  "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
 }`}</CodeBlock
     >
 
@@ -411,7 +409,7 @@
         For example, a value of 1 for an array would indicate the array must have at most 1 element.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this field for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this field for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -434,7 +432,7 @@
     "description": <em>string (optional)</em>,
     "plural": <em>string (optional)</em>,
     "fields": <em>JSON Array of <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Field</a> (optional)</em>,
-    "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+    "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
   }
 }`}</CodeBlock
     >
@@ -457,7 +455,7 @@
       </li>
       <li><em>fields</em>: JSON Array of 0 or more <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Fields</a>.</li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this model for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this model for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -478,12 +476,11 @@
       >{@html `{
   "name": {
     "plural": <em>string (optional)</em>,
-    "fields": <em>JSON Array of <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Field</a> (optional)</em>,
-    "discriminator": <em>string</em>,
+    "discriminator": <em>string or JSON Object (optional)</em>,
     "description": <em>string (optional)</em>,
     "interfaces": <em>JSON Array of type string where each value indicates the name of a declared interface (optional)</em>,
-    "types": <em>JSON Array of <a href="#unionType" class="text-ab-blue hover:text-ab-dark-blue underline">UnionType</a></em>,
-    "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+    "variants": <em>JSON Array of <a href="#variant" class="text-ab-blue hover:text-ab-dark-blue underline">Variant</a></em>,
+    "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
   }
 }`}</CodeBlock
     >
@@ -496,20 +493,20 @@
         interface and a union of the same name, but in this case it is required to list that interface in the interfaces field.
       </li>
       <li>
-        <em>fields</em>: Optional JSON Array of 0 or more
-        <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Fields</a>. If specified, API Builder will create a model
-        named after the type with these specified fields. This is syntactic sugar for creating the model yourself and then referencing here
-        as the type.
-      </li>
-      <li>
         <em>plural</em>: specifies the optional, plural form of the name. By default, we will pluralize the name using a basic set of
         english heuristics. The plural is used as a default in cases where it is more natural to specify web services. For example, the
         default path for a resource will be the plural.
       </li>
       <li>
-        <em>discriminator</em>: specifies the name for a type discriminator field used in serialization / deserialization to identify the
-        type of object. For example, a code generator can flatten the JSON representation to: {`{ "discriminator": "xxx", "field1": "yyy" }`}.
-        The name of the discriminator field must be unique across all of the fields across all of the types of this union. See
+        <em>discriminator</em>: optional name for a type discriminator field used in serialization / deserialization to identify the type of
+        object. For example, a code generator can flatten the JSON representation to: {`{ "discriminator": "xxx", "field1": "yyy" }`}. The
+        name of the discriminator field must be unique across all of the fields across all of the variants of this union, and
+        <code class="rounded bg-gray-100 px-1">value</code> and <code class="rounded bg-gray-100 px-1">implicit</code> are reserved. It is
+        either a string (the field name) or an object
+        <code class="rounded bg-gray-100 px-1">{`{ "name": "kind", "enum": "user_kind" }`}</code>, whose optional <em>enum</em> names an
+        enum listing the discriminator values. A union of string-serializable variants (literals, enums,
+        <code class="rounded bg-gray-100 px-1">string</code>, <code class="rounded bg-gray-100 px-1">uuid</code>, dates) has no
+        discriminator. See
         <a href="/doc/playUnionTypes" class="text-ab-blue hover:text-ab-dark-blue underline">Play Union Types</a> for more information and examples.
       </li>
       <li>
@@ -517,40 +514,41 @@
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
       </li>
       <li>
-        <em>types</em>: Specifies the individual types that are part of this union type. See
-        <a href="#unionType" class="text-ab-blue hover:text-ab-dark-blue underline">UnionType</a>.
+        <em>variants</em>: the individual types that are part of this union. See
+        <a href="#variant" class="text-ab-blue hover:text-ab-dark-blue underline">Variant</a>.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this union for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this union for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
   </div>
 
-  <!-- UnionType -->
-  <div class="card mb-6" id="unionType">
-    <h3 class="text-ab-blue mb-3 text-lg font-semibold">UnionType declaration</h3>
+  <!-- Variant -->
+  <div class="card mb-6" id="variant">
+    <h3 class="text-ab-blue mb-3 text-lg font-semibold">Variant declaration</h3>
     <p class="text-ab-dark-blue mb-4">
-      A UnionType is represented as a JSON object of the form. Exactly one of <em>type</em> or <em>literal</em> must be specified:
+      A variant is represented as a JSON object of the form. Exactly one of <em>type</em> or <em>literal</em> must be specified:
     </p>
 
     <CodeBlock class="mb-4"
       >{@html `{
   "type": <em>string (required if no literal)</em>,
   "literal": <em>string (required if no type)</em>,
+  "fields": <em>JSON Array of <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Field</a> (optional)</em>,
   "description": <em>string (optional)</em>,
   "aliases": <em>JSON Array of string (optional)</em>,
   "default": <em>boolean (optional)</em>,
   "discriminator_value": <em>string (optional)</em>,
-  "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+  "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
 }`}</CodeBlock
     >
 
     <p class="text-ab-dark-blue mb-2">where:</p>
     <ul class="text-ab-dark-blue mb-4 list-disc space-y-2 pl-6">
       <li>
-        <em>type</em>: specifies the type to include in this union type. Acceptable values include the name of either an enum, a model, or a
-        (<a href="/doc/types" class="text-ab-blue hover:text-ab-dark-blue underline">primitive type</a>). Mutually exclusive with
+        <em>type</em>: specifies the type to include in this union. Acceptable values include the name of either an enum, a model, a union,
+        or a (<a href="/doc/types" class="text-ab-blue hover:text-ab-dark-blue underline">primitive type</a>). Mutually exclusive with
         <em>literal</em>. When using string-serializable primitive types (<code class="rounded bg-gray-100 px-1">string</code>,
         <code class="rounded bg-gray-100 px-1">uuid</code>, <code class="rounded bg-gray-100 px-1">date-iso8601</code>,
         <code class="rounded bg-gray-100 px-1">date-time-iso8601</code>), the union becomes string-serializable and can be used in path and
@@ -559,11 +557,15 @@
       <li>
         <em>literal</em>: specifies a literal string value as a union member. Generates a case object in Scala and a string literal type in
         TypeScript. Mutually exclusive with <em>type</em>. Useful for combining fixed keywords with typed values, e.g.
-        <code class="rounded bg-gray-100 px-1">"latest"</code>
-        or <code class="rounded bg-gray-100 px-1">"default"</code>.
+        <code class="rounded bg-gray-100 px-1">"latest"</code>.
       </li>
       <li>
-        <em>description</em>: optional description for what this type provides. Supports
+        <em>fields</em>: optional JSON Array of <a href="#field" class="text-ab-blue hover:text-ab-dark-blue underline">Field</a>s. When
+        given, API Builder creates a model named <em>type</em> with these fields, so the variant's model is declared in place rather than in
+        <em>models</em>. Not allowed on a list, map or primitive type.
+      </li>
+      <li>
+        <em>description</em>: optional description for what this variant provides. Supports
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
       </li>
       <li>
@@ -577,10 +579,10 @@
       </li>
       <li>
         <em>discriminator_value</em>: The discriminator value defines the string to use in the discriminator field to identify this type. If
-        not specified, the discriminator value will default to the name of the type itself.
+        not specified, the discriminator value will default to the name of the type itself. Only a union with a discriminator accepts it.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this union type for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this variant for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -593,8 +595,7 @@
       class="mb-4"
       code={`"unions": {
   "version_number": {
-    "discriminator": "value",
-    "types": [
+    "variants": [
       { "literal": "latest", "aliases": ["LATEST"] },
       { "type": "date-time-iso8601" }
     ]
@@ -623,26 +624,30 @@
     "description": <em>string (optional)</em>,
     "operations": <em>JSON Array of <a href="#operation" class="text-ab-blue hover:text-ab-dark-blue underline">Operation</a></em>,
     "auth": <em>string (optional)</em>,
-    "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+    "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
   }
 }`}</CodeBlock
     >
 
     <p class="text-ab-dark-blue mb-2">where:</p>
     <ul class="text-ab-dark-blue mb-4 list-disc space-y-2 pl-6">
-      <li><em>typeName</em>: the name of the model or enum that this resource represents</li>
+      <li><em>typeName</em>: the name of the model, enum or union that this resource represents</li>
       <li>
-        <em>path</em>: optional path where this resource is located. If not provided, defaults to the plural of the typeName, with some
-        assumptions of formatting for web (e.g. lower case, dash separated). Path parameters can be specified by prefixing a path element
-        with ':'. For example, a path of '/:guid' would imply that all operations for this path will require a parameter named 'guid' of
-        type 'string'
+        <em>path</em>: optional path where this resource is located. If not provided, defaults to '/' followed by the plural of the
+        typeName: resource <code class="rounded bg-gray-100 px-1">user</code> is at <code class="rounded bg-gray-100 px-1">/users</code>.
+        Every operation's <em>path</em> is appended to it, so an operation on that resource declares
+        <code class="rounded bg-gray-100 px-1">/:id</code>, never <code class="rounded bg-gray-100 px-1">/users/:id</code> (which would be
+        served at
+        <code class="rounded bg-gray-100 px-1">/users/users/:id</code>). Path parameters can be specified by prefixing a path element with
+        ':'. For example, a path of '/:guid' would imply that all operations for this path will require a parameter named 'guid' of type
+        'string'
       </li>
       <li>
         <em>description</em>: optional description for what this resource provides. Supports
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
       </li>
       <li>
-        <em>operations</em>: one or more operations is required. See
+        <em>operations</em>: the operations on this resource. See
         <a href="#operation" class="text-ab-blue hover:text-ab-dark-blue underline">Operation</a>.
       </li>
       <li>
@@ -653,7 +658,7 @@
         <a href="/doc/auth" class="text-ab-blue hover:text-ab-dark-blue underline">Authentication</a> guide.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this resource for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this resource for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -669,12 +674,12 @@
   "method": <em>string</em>,
   "path": <em>string (optional)</em>,
   "description": <em>string (optional)</em>,
-  "body": <em>JSON Object of <a href="#body" class="text-ab-blue hover:text-ab-dark-blue underline">Body</a> (optional)</em>,
+  "body": <em>string (optional)</em>,
   "content_type": <em>string (optional, default "application/json")</em>,
   "parameters": <em>JSON Array of <a href="#parameter" class="text-ab-blue hover:text-ab-dark-blue underline">Parameter</a> (optional)</em>,
   "responses": <em>JSON Object of <a href="#response" class="text-ab-blue hover:text-ab-dark-blue underline">Response</a> (optional)</em>,
   "auth": <em>string (optional)</em>,
-  "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+  "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
 }`}</CodeBlock
     >
 
@@ -692,9 +697,16 @@
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
       </li>
       <li>
-        <em>body</em>: optional specification for the type of the body of this request. For all operations that support bodies (e.g. POST,
-        PUT, PATCH), allows you to specify the type of the body. See
-        <a href="#body" class="text-ab-blue hover:text-ab-dark-blue underline">Body</a>.
+        <em>body</em>: optional name of the type of the body of this request, written as a string exactly as a field's <em>type</em> is:
+        <code class="rounded bg-gray-100 px-1">"body": "user_form"</code>, never an object. Acceptable values include the name of an enum, a
+        model, a union or a (<a href="/doc/types" class="text-ab-blue hover:text-ab-dark-blue underline">primitive type</a>), and the list
+        and map forms
+        <code class="rounded bg-gray-100 px-1">[user_form]</code> and <code class="rounded bg-gray-100 px-1">map[long]</code>. Use
+        <code class="rounded bg-gray-100 px-1">bytes</code>
+        for raw binary payloads (e.g. file uploads) — the body is sent on the wire as opaque bytes; pair it with an explicit
+        <em>content_type</em>
+        (e.g. <code>text/csv</code>,
+        <code>application/octet-stream</code>).
       </li>
       <li>
         <em>content_type</em>: Content-Type header for the request body. Defaults to <code>application/json</code>. Set explicitly when
@@ -720,44 +732,7 @@
         default. See the <a href="/doc/auth" class="text-ab-blue hover:text-ab-dark-blue underline">Authentication</a> guide.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this operation for use by generators. See
-        <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
-      </li>
-    </ul>
-  </div>
-
-  <!-- Body -->
-  <div class="card mb-6" id="body">
-    <h3 class="text-ab-blue mb-3 text-lg font-semibold">Body declaration</h3>
-    <p class="text-ab-dark-blue mb-4">A body is represented as a JSON object of the form:</p>
-
-    <CodeBlock class="mb-4"
-      >{@html `{
-  "type": <em>string</em>,
-  "description": <em>string (optional)</em>,
-  "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
-}`}</CodeBlock
-    >
-
-    <p class="text-ab-dark-blue mb-2">where:</p>
-    <ul class="text-ab-dark-blue mb-4 list-disc space-y-2 pl-6">
-      <li>
-        <em>type</em>: specifies the type of this body. Acceptable values include the name of either an enum, a model, or a (<a
-          href="/doc/types"
-          class="text-ab-blue hover:text-ab-dark-blue underline">primitive type</a
-        >). To specify a List, the type name can be wrapped with "[]". For example, to specify that the type is a collection of strings, use
-        "[string]". To specify a Map, the type name can be prefixed with "map[type]". For example, to specify that the type is a Map of
-        string to long, use "map[long]". Note that for map, the keys must be strings (per the JSON specification). Use <code>bytes</code>
-        for raw binary payloads (e.g. file uploads) — the body is sent on the wire as opaque bytes; pair with an explicit
-        <em>content_type</em>
-        on the operation (e.g. <code>text/csv</code>, <code>application/octet-stream</code>).
-      </li>
-      <li>
-        <em>description</em>: optional description for what this body provides. Supports
-        <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
-      </li>
-      <li>
-        <em>attributes</em>: JSON array defining additional meta data about this body for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this operation for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -779,7 +754,7 @@
   "example": <em>string (optional)</em>,
   "minimum": <em>long (optional)</em>,
   "maximum": <em>long (optional)</em>,
-  "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+  "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
 }`}</CodeBlock
     >
 
@@ -823,7 +798,7 @@
         For example, a value of 1 for an array would indicate the array must have at most 1 element.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this parameter for use by generators. See
+        <em>attributes</em>: JSON object defining additional meta data about this parameter for use by generators. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
     </ul>
@@ -839,7 +814,7 @@
   "http_status_code": {
     "type": <em>type</em>,
     "description": <em>string (optional)</em>,
-    "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+    "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
   }
 }`}</CodeBlock
     >
@@ -847,9 +822,10 @@
     <p class="text-ab-dark-blue mb-2">where:</p>
     <ul class="text-ab-dark-blue mb-4 list-disc space-y-2 pl-6">
       <li>
-        <em>http_status_code</em>: A valid HTTP status code for this response (e.g. 200). Only status codes that have interesting return
-        types should be documented. You can also specify an HTTP status code of 'default' to map to all other non documented types. This is
-        useful to capture a generic error type that would be returned for non documented response codes.
+        <em>http_status_code</em>: A valid HTTP status code for this response (e.g. 200), written as an integer. Only status codes that have
+        interesting return types should be documented. Any other key, <code class="rounded bg-gray-100 px-1">default</code> included, is
+        refused with
+        <code class="rounded bg-gray-100 px-1">Response code must be an integer</code>.
       </li>
       <li>
         <em>type</em>: specifies the type of this response. Acceptable values include the name of either an enum, a model, or a (<a
@@ -864,7 +840,7 @@
         <a href="https://help.github.com/articles/github-flavored-markdown/" class="text-ab-blue hover:text-ab-dark-blue underline">GFM</a>.
       </li>
       <li>
-        <em>attributes</em>: JSON array defining additional meta data about this response. Attributes are used to add custom extensions to
+        <em>attributes</em>: JSON object defining additional meta data about this response. Attributes are used to add custom extensions to
         API Builder and are typically used by generators to enable advanced code generation. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>
       </li>
@@ -922,7 +898,7 @@
       >{@html `{
   "type": <em>string</em>,
   "description": <em>string (optional)</em>,
-  "attributes": <em>JSON Array of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
+  "attributes": <em>JSON Object of <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a> (optional)</em>
 }`}</CodeBlock
     >
 
@@ -934,7 +910,7 @@
       </li>
       <li><em>description</em>: optional human-readable description of the scheme.</li>
       <li>
-        <em>attributes</em>: JSON array of generator-specific metadata. See
+        <em>attributes</em>: JSON object of generator-specific metadata. See
         <a href="#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute</a>.
       </li>
     </ul>
@@ -947,65 +923,34 @@
   <!-- Attribute -->
   <div class="card mb-6" id="attribute">
     <h3 class="text-ab-blue mb-3 text-lg font-semibold">Attribute declaration</h3>
-    <p class="text-ab-dark-blue mb-4">An attribute is represented as a JSON object in the following form:</p>
+    <p class="text-ab-dark-blue mb-4">
+      <em>attributes</em> is a JSON object. Each key is the name of an attribute and each value is a JSON object that a generator reads:
+    </p>
 
     <CodeBlock class="mb-4"
       >{@html `{
-  "name": <em>string</em>,
-  "value": <em>JSON Object</em>
+  "attribute_name": <em>JSON Object</em>
 }`}</CodeBlock
     >
 
-    <p class="text-ab-dark-blue mb-2">where:</p>
-    <ul class="text-ab-dark-blue mb-4 list-disc space-y-2 pl-6">
-      <li><em>name</em>: the name and identifier of the attribute.</li>
-      <li><em>value</em>: a JSON object that is usually utilized by a downstream Generator.</li>
-    </ul>
+    <p class="text-ab-dark-blue mb-4">
+      A value that is not a JSON object is refused, and so is an <em>attributes</em> that is an array. The same shape is accepted on the service,
+      enums, enum values, models, fields, interfaces, unions, variants, resources, operations, parameters, responses and auth_schemes.
+    </p>
 
-    <p class="text-ab-dark-blue mb-2">Example attribute:</p>
+    <p class="text-ab-dark-blue mb-2">Example: the service-level attribute the Play controller generator reads.</p>
     <CodeBlock
       class="mb-4"
-      code={`{
-  "name": "my_regex_validation",
-  "value": {
-    "regex": "[a-z]"
+      code={`"attributes": {
+  "controller": {
+    "require_auth": false
   }
 }`}
     />
-  </div>
-
-  <!-- Annotation -->
-  <div class="card mb-6" id="annotation">
-    <h3 class="text-ab-blue mb-3 text-lg font-semibold">Annotation declaration</h3>
     <p class="text-ab-dark-blue mb-4">
-      An annotation is just a short key that can be used to tag any field in any model of this API. The intent is to convey additional
-      information about how a field might be used that isn't apparent in either the field's type or API semantics. For example, if you
-      wanted to clearly identify fields of an API that may contain private customer data, you would create a <em>privacy</em>
-      annotation and add <code class="rounded bg-gray-100 px-1">"annotations": ["privacy"]</code> to all such fields.
+      See <a href="/doc/attributes" class="text-ab-blue hover:text-ab-dark-blue underline">Attributes</a> for where else generators take attribute
+      values from.
     </p>
-    <p class="text-ab-dark-blue mb-4">
-      Generated code may preserve annotations either in the type system, documentation or via metaprogramming facilities depending on
-      language support. Generated documentation should include the tag when displaying a field, along with a link to the annotation's
-      declaration.
-    </p>
-
-    <CodeBlock
-      class="mb-4"
-      code={`"annotations": {
-  "personal_data": {
-    "description": "Identifies a field that contains Personal Data, as defined by GDPR."
-  }
-}`}
-    />
-
-    <p class="text-ab-dark-blue mb-2">where:</p>
-    <ul class="text-ab-dark-blue mb-4 list-disc space-y-2 pl-6">
-      <li><em>name</em>: the name of the annotation.</li>
-      <li>
-        <em>description</em>: optional, but recommended to explain how you intend the tag to clarify the usage of a field, possibly
-        including links to additional documentation.
-      </li>
-    </ul>
   </div>
 
   <!-- CTA -->

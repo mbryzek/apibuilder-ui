@@ -51,6 +51,11 @@
             <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">typescript</code></td>
             <td class="py-2">Full client SDK with type definitions, API client, and error types</td>
           </tr>
+          <tr>
+            <td class="py-2 font-medium">TypeScript route auth</td>
+            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">typescript_route_auth</code></td>
+            <td class="py-2">The auth each route requires, for TypeScript</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -80,14 +85,29 @@
             <td class="py-2">Type-safe HTTP client with models</td>
           </tr>
           <tr>
+            <td class="py-2 font-medium">Play Client (client only)</td>
+            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">bryzek_play_client_only</code></td>
+            <td class="py-2">The HTTP client without its models, for a spec whose models a library already ships</td>
+          </tr>
+          <tr>
             <td class="py-2 font-medium">Play Controller</td>
-            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">bryzek_play_controller</code></td>
-            <td class="py-2">Abstract controller traits for server implementation</td>
+            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">play_controller</code></td>
+            <td class="py-2">Final controller classes per resource, plus the service trait each one calls; you implement the trait</td>
           </tr>
           <tr>
             <td class="py-2 font-medium">Play Routes</td>
+            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">play_routes</code></td>
+            <td class="py-2">Play routes file entries for each operation, pointing at the <code>play_controller</code> controllers</td>
+          </tr>
+          <tr>
+            <td class="py-2 font-medium">Play Routes (legacy layout)</td>
             <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">bryzek_play_routes</code></td>
-            <td class="py-2">Play routes file entries for each operation</td>
+            <td class="py-2">Play routes file entries pointing at <code>controllers.&lt;org&gt;.&lt;app&gt;</code></td>
+          </tr>
+          <tr>
+            <td class="py-2 font-medium">Play ApiResult</td>
+            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">play_api_result</code></td>
+            <td class="py-2">One ApiResult type covering every response code across all the specs it is given</td>
           </tr>
           <tr>
             <td class="py-2 font-medium">Play Mock Model</td>
@@ -98,6 +118,11 @@
             <td class="py-2 font-medium">Play Mock Client</td>
             <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">bryzek_play_mock_client</code></td>
             <td class="py-2">Mock client for testing without HTTP</td>
+          </tr>
+          <tr>
+            <td class="py-2 font-medium">Scala route auth</td>
+            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">scala_route_auth</code></td>
+            <td class="py-2">The auth scheme vocabulary of the spec, for Scala</td>
           </tr>
         </tbody>
       </table>
@@ -121,6 +146,11 @@
             <td class="py-2 font-medium">Elm</td>
             <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">elm_v2</code></td>
             <td class="py-2">Fully typed models, decoders, encoders, and HTTP operations</td>
+          </tr>
+          <tr>
+            <td class="py-2 font-medium">Elm route auth</td>
+            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">elm_route_auth</code></td>
+            <td class="py-2">The auth each route requires, for Elm</td>
           </tr>
         </tbody>
       </table>
@@ -155,6 +185,29 @@
     </div>
   </div>
 
+  <!-- OCaml -->
+  <div class="card mb-6">
+    <SectionHeading badge="O" level={3}>OCaml</SectionHeading>
+    <div class="overflow-x-auto">
+      <table class="text-ab-dark-blue w-full text-sm">
+        <thead>
+          <tr class="border-b border-gray-200 text-left">
+            <th class="pb-2 font-medium">Generator</th>
+            <th class="pb-2 font-medium">Key</th>
+            <th class="pb-2 font-medium">Description</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr>
+            <td class="py-2 font-medium">OCaml Models</td>
+            <td class="py-2"><code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs">ocaml_models</code></td>
+            <td class="py-2">Types with JSON encoders and decoders</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
   <!-- Config Example -->
   <div class="card mb-8">
     <h2 class="text-ab-dark-blue mb-3 text-lg font-semibold">Using Generators in .api/config.pkl</h2>
@@ -172,11 +225,10 @@ applications = new Listing<AppGroup> {
     names { "my-api" }
     generators = new Listing<Generator> {
       new { key = "typescript"; target = "./src/generated" }
-      new { key = "bryzek_play_model"; target = "generated/app/apibuilder" }
       new { key = "bryzek_play_client"; target = "generated/app/apibuilder" }
       new { key = "bryzek_play_mock_client"; target = "generated/test/apibuilder" }
-      new { key = "bryzek_play_controller"; target = "generated/app/apibuilder" }
-      new { key = "bryzek_play_routes"; target = "conf" }
+      new { key = "play_controller"; target = "generated/app/apibuilder" }
+      new { key = "play_routes"; target = "conf" }
     }
   }
 }`}

@@ -27,16 +27,34 @@
       code={`"auth_schemes": [
   {
     "type": "hackathon_admin",
-    "description": "Tenant admin for the hackathon tenant"
+    "description": "Tenant admin for the hackathon tenant",
+    "attributes": {
+      "controller": {
+        "principal": "_root_.myapp.auth.AdminUser"
+      }
+    }
   },
   {
     "type": "session",
-    "description": "Any logged-in user session"
+    "description": "Any logged-in user session",
+    "attributes": {
+      "controller": {
+        "principal": "_root_.myapp.auth.SessionUser"
+      }
+    }
   }
 ]`}
     />
-    <p class="text-ab-dark-blue text-sm">
+    <p class="text-ab-dark-blue mb-3 text-sm">
       The reserved value <code>public</code> cannot be used as a scheme type &mdash; it is the explicit-public marker on operations.
+    </p>
+    <p class="text-ab-dark-blue text-sm">
+      For the Play controller generator (<code>play_controller</code>), every scheme an operation uses must name its
+      <code>controller.principal</code>: the fully-qualified Scala type, rooted at <code>_root_</code>, that the scheme hands your service.
+      Without it codegen fails, because the generated service trait has no type for its <code>auth</code> parameter. A scheme that needs
+      more than the request lists the extra arguments in <code>controller.parameters</code>: a path or query parameter by name (<code
+        >"group_key"</code
+      >) or a request-body field (<code>"body.property_id"</code>).
     </p>
   </div>
 
@@ -50,10 +68,10 @@
     <CodeBlock
       code={`"resources": {
   "event": {
+    "path": "/admin/events",
     "operations": [
       {
         "method": "GET",
-        "path": "/admin/events",
         "auth": "hackathon_admin"
       }
     ]
@@ -74,13 +92,14 @@
       class="mb-4"
       code={`"resources": {
   "event": {
+    "path": "/admin/events",
     "auth": "hackathon_admin",
     "operations": [
-      { "method": "GET",  "path": "/admin/events" },
-      { "method": "POST", "path": "/admin/events" },
+      { "method": "GET" },
+      { "method": "POST" },
       {
         "method": "GET",
-        "path": "/admin/events/public-feed",
+        "path": "/public-feed",
         "auth": "public"
       }
     ]
@@ -97,19 +116,20 @@
   <div class="card mb-6">
     <SectionHeading badge="4">What Generators Produce</SectionHeading>
     <p class="text-ab-dark-blue mb-3">
-      The Play controller generator wraps each protected operation in the runtime helper that matches the scheme type and passes the
-      authenticated principal to your service method:
+      The Play controller generator calls <code>authorize&lt;Scheme&gt;</code> for each protected operation and passes the authenticated principal
+      to your service method as its first argument:
     </p>
     <CodeBlock
       code={`def getEvents(): Action[AnyContent] = Action.async { request =>
-  withHackathonAdmin(request) { auth =>
+  authorizeHackathonAdmin(request)(toUnauthorizedResult).semiflatMap { auth =>
     service.getEvents(auth).map(toGetEventsResult)
-  }
+  }.merge
 }`}
     />
     <p class="text-ab-dark-blue mt-3 text-sm">
-      Each generator decides how scheme types map to runtime helpers. If your generator does not recognize a scheme type, codegen fails
-      &mdash; an unrecognized scheme is never silently dropped to public.
+      <code>authorizeHackathonAdmin</code> is yours to write, on the helpers class the generated controllers extend: the service attribute
+      <code>controller.helpers</code> names it. A scheme with no matching <code>authorize&lt;Scheme&gt;</code> method, or one whose result
+      is not the declared <code>principal</code>, fails to compile &mdash; an unrecognized scheme is never silently dropped to public.
     </p>
   </div>
 
@@ -129,8 +149,13 @@
         emitted, so generators only ever read <code>operation.auth</code>.
       </li>
       <li>
-        <strong>Absent today, required tomorrow</strong> &mdash; an operation with no <code>auth</code> field is currently treated as public.
-        A future revision will require the field; declare schemes now to be ready.
+        <strong>Every operation declares its auth</strong> &mdash; the Play controller generator refuses an operation with no
+        <code>auth</code> (its own or its resource's): declare a scheme, or <code>public</code> to mark it deliberately public. A service
+        that wants a missing <code>auth</code> to mean public sets the service attribute
+        <code>{`"controller": { "require_auth": false }`}</code>.
+      </li>
+      <li>
+        <strong>Principal declared</strong> &mdash; every scheme an operation uses names its <code>controller.principal</code>.
       </li>
     </ul>
   </div>

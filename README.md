@@ -26,9 +26,10 @@ built artifact at `https://api.idempotent.io`. Copy `.env.example` if you need t
 ## Checks
 
 ```bash
-npm run check          # the gate: svelte-check, tsc, eslint, prettier, unit tests
+npm run check          # the gate: svelte-check, tsc, eslint, unit tests
 npm run lint:fix       # svelte-kit sync, then eslint --fix over src/ and playwright/
 npm run format         # prettier --write
+npm run format:check   # prettier --check, outside the gate
 npm run build          # production build (adapter-cloudflare)
 ```
 
@@ -42,13 +43,16 @@ give that verdict.
 `npm run check` is therefore both what CI runs and what a developer runs by hand before pushing.
 It covers:
 
-| Step                                      | Scope                                                         |
-| ----------------------------------------- | ------------------------------------------------------------- |
-| `svelte-check --tsconfig ./tsconfig.json` | `src/`, including `.svelte`                                   |
-| `tsc --project tsconfig.playwright.json`  | `playwright/` and `playwright.config.ts`                      |
-| `npm run lint`                            | `src/` and `playwright/`, `--max-warnings 0`                  |
-| `npm run format:check`                    | everything not in `.prettierignore`                           |
-| `npm run test:unit`                       | `src/**/*.test.ts` and `playwright/**/*.test.ts` under vitest |
+| Step                                      | Scope                                                                       |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `svelte-check --tsconfig ./tsconfig.json` | `src/`, including `.svelte`                                                 |
+| `npm run check:e2e`                       | `tsc -p tsconfig.playwright.json`: `playwright/` and `playwright.config.ts` |
+| `npm run lint`                            | `src/` and `playwright/`, `--max-warnings 0`                                |
+| `npm run test:unit`                       | `src/**/*.test.ts` and `playwright/**/*.test.ts` under vitest               |
+
+Formatting is not part of it: after `npm run check`, `ci/build.slow.sh` runs the family's advisory
+format report (`dev ci step sveltekit`), and a formatting difference never fails the build. Format what you change with
+`npm run format` before you commit.
 
 Two things are deliberate there. Lint runs with `--max-warnings 0`, because a warning nobody's
 build fails on is a rule that does not exist — `@typescript-eslint/no-explicit-any` is a `warn` and

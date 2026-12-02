@@ -19,8 +19,11 @@
   <div class="mb-10">
     <SectionHeading badge="1">Install</SectionHeading>
     <div class="card">
-      <p class="text-ab-dark-blue mb-3">One command. Zero accounts. Instant access.</p>
-      <CodeBlock code="api init" />
+      <p class="text-ab-dark-blue mb-3">
+        One command installs the CLI. Zero accounts: <code class="rounded bg-gray-100 px-1.5 py-0.5 text-sm">api init</code> then creates an anonymous
+        org and its token.
+      </p>
+      <CodeBlock code="curl -fsSL https://apibuilder.org/install.sh | sh" />
     </div>
   </div>
 
@@ -48,13 +51,14 @@
     <SectionHeading badge="3">Generate</SectionHeading>
     <div class="card">
       <p class="text-ab-dark-blue mb-3">
-        Produce type-safe clients, server stubs, test mocks, and database schemas. Each generator outputs a single, self-contained file —
-        drop it into the project and go.
+        Produce type-safe clients, server stubs, test mocks, and database schemas. Generated code is written into the directories your <code
+          class="rounded bg-gray-100 px-1.5 py-0.5 text-sm">.api/config.pkl</code
+        > names.
       </p>
       <CodeBlock code="api" />
       <p class="text-ab-dark-blue mt-3 text-sm">
-        See <a href="/doc/generators" class="text-ab-blue hover:text-ab-dark-blue underline">all generators</a> — Scala, TypeScript, Java, Go,
-        Elm, and more.
+        See <a href="/doc/generators" class="text-ab-blue hover:text-ab-dark-blue underline">all generators</a> — Scala, TypeScript, Elm, OCaml,
+        and PostgreSQL.
       </p>
     </div>
   </div>

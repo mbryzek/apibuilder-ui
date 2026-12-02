@@ -63,7 +63,8 @@
       <li>
         <span class="font-semibold">CLI-native</span> — Everything is a CLI command agents can script:
         <code class="rounded bg-gray-100 px-1.5 py-0.5 text-sm">api validate</code>,
-        <code class="rounded bg-gray-100 px-1.5 py-0.5 text-sm">api</code> (upload + generate).
+        <code class="rounded bg-gray-100 px-1.5 py-0.5 text-sm">api</code> (generate),
+        <code class="rounded bg-gray-100 px-1.5 py-0.5 text-sm">api publish</code> (upload).
       </li>
       <li>
         <span class="font-semibold">Versioning built in</span> — Every change to every API is recorded with safe and potentially breaking changes

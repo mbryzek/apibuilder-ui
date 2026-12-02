@@ -39,7 +39,11 @@ fi
 [ -n "$version" ] || fail "$base/latest named no version"
 
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT INT TERM
+# The EXIT trap removes the download directory. INT and TERM exit, which runs it: a trap that only
+# cleaned up would let the script carry on installing after an interrupt.
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 echo "==> Downloading api $version for $triple"
 curl -fsSL --retry 3 -o "$tmp/api" "$base/$version/api-$triple" || fail "could not download $base/$version/api-$triple"

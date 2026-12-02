@@ -66,20 +66,20 @@
     <div class="ml-2 space-y-4">
       <div id="date-iso8601">
         <h3 class="text-ab-dark-blue font-semibold">date-iso8601</h3>
-        <p class="text-ab-dark-blue mb-1 text-sm">Date in ISO 8601 format. Maps to <em>LocalDate</em> in Scala/Java.</p>
+        <p class="text-ab-dark-blue mb-1 text-sm">Date in ISO 8601 format. Maps to <em>LocalDate</em> in Scala.</p>
         <code class="text-ab-gray text-sm">"2014-04-29"</code>
       </div>
       <div id="date-time-iso8601">
         <h3 class="text-ab-dark-blue font-semibold">date-time-iso8601</h3>
         <p class="text-ab-dark-blue mb-1 text-sm">
-          Date-time in ISO 8601 format. Maps to <em>DateTime</em> / <em>Instant</em> in Scala/Java.
+          Date-time in ISO 8601 format. Maps to <em>DateTime</em> / <em>Instant</em> in Scala.
         </p>
         <code class="text-ab-gray text-sm">"2014-04-29T11:56:52Z"</code>
       </div>
       <div id="time-iso8601">
         <h3 class="text-ab-dark-blue font-semibold">time-iso8601</h3>
         <p class="text-ab-dark-blue mb-1 text-sm">
-          Wall-clock time of day, no timezone. Maps to <em>LocalTime</em> in Scala/Java and <em>TIME</em> in PostgreSQL.
+          Wall-clock time of day, no timezone. Maps to <em>LocalTime</em> in Scala and <em>TIME</em> in PostgreSQL.
         </p>
         <code class="text-ab-gray text-sm">"18:15:00"</code>
       </div>
@@ -102,17 +102,17 @@
   <div class="card mb-6">
     <SectionHeading badge="&#123;&#125;">JSON &amp; Dynamic</SectionHeading>
     <div class="ml-2 space-y-4">
-      <div id="json-value">
-        <h3 class="text-ab-dark-blue font-semibold">json-value</h3>
+      <div id="json">
+        <h3 class="text-ab-dark-blue font-semibold">json</h3>
         <p class="text-ab-dark-blue mb-1 text-sm">
-          Any valid JSON value. Maps to <em>JsValue</em> in Play/Scala, parsed <em>Object</em> in Ruby.
+          Any valid JSON value. Maps to <em>JsValue</em> in Play/Scala.
         </p>
         <code class="text-ab-gray text-sm">{'{}, [], "text", 10, null, true'}</code>
       </div>
       <div id="object">
         <h3 class="text-ab-dark-blue font-semibold">object</h3>
         <p class="text-ab-dark-blue mb-1 text-sm">
-          JSON object specifically. Maps to <em>JsObject</em> in Play/Scala, <em>Hash</em> in Ruby.
+          JSON object specifically. Maps to <em>JsObject</em> in Play/Scala.
         </p>
         <code class="text-ab-gray text-sm">{'{}'}</code>
       </div>
@@ -141,8 +141,7 @@
       <div id="unit">
         <h3 class="text-ab-dark-blue font-semibold">unit</h3>
         <p class="text-ab-dark-blue text-sm">
-          Represents the absence of a value — used for responses like HTTP 204 No Content. Maps to <em>void</em> in Java, <em>Unit</em> in
-          Scala, <em>nil</em> in Ruby.
+          Represents the absence of a value — used for responses like HTTP 204 No Content. Maps to <em>Unit</em> in Scala.
         </p>
       </div>
     </div>

@@ -21,7 +21,7 @@
     <div class="card">
       <p class="text-ab-dark-blue mb-3">All public information is available without authentication:</p>
       <CodeBlock
-        code={`curl https://api.apibuilder.io/organizations
+        code={`curl https://api.idempotent.io/apibuilder/organizations
 
   [
     {
@@ -53,8 +53,11 @@
     <SectionHeading badge="3">Verify Your Token</SectionHeading>
     <div class="card">
       <p class="text-ab-dark-blue mb-3">Confirm your token works by fetching your organization:</p>
-      <CodeBlock class="mb-3" code="curl -u API_TOKEN: https://api.apibuilder.io/<your-org-key>" />
-      <p class="text-ab-dark-blue text-sm">You should see your private applications in the response.</p>
+      <CodeBlock class="mb-3" code="curl -u API_TOKEN: https://api.idempotent.io/apibuilder/organizations/YOUR_ORG_KEY" />
+      <p class="text-ab-dark-blue text-sm">
+        The token is the basic-auth user name with an empty password. Replace <code>YOUR_ORG_KEY</code> with your organization's key; a private
+        organization answers only with a token that can see it.
+      </p>
     </div>
   </div>
 

@@ -70,8 +70,7 @@
       class="mb-4"
       code={`"unions": {
   "version_number": {
-    "discriminator": "value",
-    "types": [
+    "variants": [
       { "literal": "latest", "aliases": ["LATEST"] },
       { "type": "date-time-iso8601" }
     ]

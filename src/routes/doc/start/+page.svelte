@@ -41,14 +41,19 @@
         workspace so you can try API Builder without creating an account) and set up your project config. No signup required.
       </p>
       <CodeBlock
-        code={`api init --language typescript              # TypeScript project
-api init --language scala                   # Scala project
-api init --language typescript --language scala  # both`}
+        code={`api init --language typescript   # TypeScript project
+api init --language scala        # Scala project`}
       />
       <p class="text-ab-dark-blue mt-3 text-sm">
-        This writes your credentials to <code class="rounded bg-gray-100 px-1.5 py-0.5">~/.apibuilder/config</code>
-        and creates a <code class="rounded bg-gray-100 px-1.5 py-0.5">.api/config.pkl</code> in the current directory with default generators
-        for your language. For a TypeScript project, the generated config looks like:
+        This writes your token to <code class="rounded bg-gray-100 px-1.5 py-0.5">~/.apibuilder/config</code> and, given
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">--language</code>, writes one starter
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">.api/config.pkl</code> in the current directory. Name one language: when several are
+        given only the first one's starter is written, and you add the other generators to the file yourself. The Scala starter is
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">module.full("conf")</code>
+        (<code class="rounded bg-gray-100 px-1.5 py-0.5">play_controller</code>,
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">play_routes</code>,
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">bryzek_play_client</code>
+        and <code class="rounded bg-gray-100 px-1.5 py-0.5">bryzek_play_mock_model</code>); the TypeScript one looks like:
       </p>
       <CodeBlock
         class="mt-3"
@@ -65,8 +70,11 @@ applications = new Listing<AppGroup> {
 }`}
       />
       <p class="text-ab-gray mt-3 text-sm">
-        You only need to run <code class="rounded bg-gray-100 px-1.5 py-0.5">api init</code> once per machine. If you already have
-        <code class="rounded bg-gray-100 px-1.5 py-0.5">~/.apibuilder/config</code>, skip this step.
+        You only need a token once per machine: run again, <code class="rounded bg-gray-100 px-1.5 py-0.5">api init</code> asks before
+        replacing the one in
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">~/.apibuilder/config</code>, and it refuses to overwrite an existing
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">.api/config.pkl</code>. In another project, write
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">.api/config.pkl</code> yourself.
       </p>
     </div>
   </div>
@@ -98,7 +106,7 @@ applications = new Listing<AppGroup> {
       "operations": [
         {
           "method": "GET",
-          "path": "/users/:id",
+          "path": "/:id",
           "responses": { "200": { "type": "user" } }
         }
       ]
@@ -107,7 +115,13 @@ applications = new Listing<AppGroup> {
 }`}
       />
       <p class="text-ab-gray mt-3 text-sm">
-        The <code class="rounded bg-gray-100 px-1.5 py-0.5">namespace</code> becomes the package name in generated code (e.g.
+        The resource <code class="rounded bg-gray-100 px-1.5 py-0.5">user</code> is served at
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">/users</code>
+        (the plural of its type), so the operation's path is only
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">/:id</code>: the full route is
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">GET /users/:id</code>. The
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">namespace</code>
+        becomes the package name in generated code (e.g.
         <code class="rounded bg-gray-100 px-1.5 py-0.5">com.example.api.v0</code> in Scala, or the module path in TypeScript).
       </p>
     </div>
@@ -117,24 +131,19 @@ applications = new Listing<AppGroup> {
   <div class="mb-8">
     <SectionHeading badge="3">Generate Code</SectionHeading>
     <div class="card">
-      <p class="text-ab-dark-blue mb-3">Upload your spec and generate code in one step:</p>
+      <p class="text-ab-dark-blue mb-3">Generate code from your spec:</p>
       <CodeBlock code="api" />
       <p class="text-ab-dark-blue mt-3 text-sm">
-        This reads your <code class="rounded bg-gray-100 px-1.5 py-0.5">.api/config.pkl</code>, validates and uploads each spec, then runs
-        the configured code generators. You should see output like:
+        This reads your <code class="rounded bg-gray-100 px-1.5 py-0.5">.api/config.pkl</code>, sends each spec with the request, and writes
+        what the configured code generators produce from exactly those files into the target directories. It uploads nothing: your spec is
+        not published, and the version others see does not change.
       </p>
-      <CodeBlock
-        class="mt-3 text-gray-600"
-        code={`==> Auto-detected operations: upload, codegen
-==> Processing 1 organization
-==> Submitting batch (1 application, operations: upload, codegen)
-==> Batch completed
-==> Downloading generated code...
-==> Extracting files...
-  wrote ./src/generated/my-api.ts
-  1 written, 0 unchanged
-==> Done (2.1 seconds)`}
-      />
+      <p class="text-ab-dark-blue mt-3 text-sm">
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">api publish</code> is what uploads: it publishes every spec as the new
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">latest</code>
+        version and generates code. It runs only from a clean checkout of <code class="rounded bg-gray-100 px-1.5 py-0.5">main</code> that
+        matches <code class="rounded bg-gray-100 px-1.5 py-0.5">origin/main</code>, so a spec is published once it is merged.
+      </p>
       <p class="text-ab-dark-blue mt-3 text-sm">
         If nothing is generated, make sure your spec defines at least one resource — code generators produce output from resources and their
         operations. See <a href="/doc/generators" class="text-ab-blue hover:text-ab-dark-blue underline">available generators</a> for the full
@@ -193,7 +202,7 @@ assert(user.id == "test-id")`}
       <CodeBlock
         code={`my-project/
   .api/
-    config                # generator config (created by api init)
+    config.pkl            # generator config (created by api init)
   spec/
     my-api.json           # your API spec
   src/

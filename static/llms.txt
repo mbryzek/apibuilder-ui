@@ -6,7 +6,7 @@ API Builder is an API-first development platform. You define your API in a simpl
 
 ## Core Workflow
 
-1. Install: `curl -fsSL https://apibuilder.org/install.sh | sh`, then `api init`
+1. Install: `curl -fsSL https://apibuilder.org/install.sh | sh`, then `api init --language typescript` (or `scala`)
 2. Define: Write your API in api.json format
 3. Generate: Run `api` to produce code
 4. Verify: Compile — if it builds, it matches the spec
@@ -17,7 +17,7 @@ API Builder is an API-first development platform. You define your API in a simpl
 - [Getting Started](https://apibuilder.org/doc/start): Quick start guide
 - [api.json Format](https://apibuilder.org/doc/apiJson): Complete specification reference
 - [Types](https://apibuilder.org/doc/types): Primitive type system
-- [Code Generators](https://apibuilder.org/doc/generators): Available generators (TypeScript, Scala, Elm, PostgreSQL)
+- [Code Generators](https://apibuilder.org/doc/generators): Available generators (TypeScript, Scala, Elm, OCaml, PostgreSQL)
 - [Interfaces](https://apibuilder.org/doc/interfaces): Shared fields across models
 - [Play Union Types](https://apibuilder.org/doc/playUnionTypes): Union type serialization
 - [Play Routes File](https://apibuilder.org/doc/playRoutesFile): Play Framework routes generation

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeBlock from '#lib/components/doc/CodeBlock.svelte';
   import SectionHeading from '#lib/components/doc/SectionHeading.svelte';
 </script>
 
@@ -10,46 +11,62 @@
   <h1 class="text-ab-dark-blue mb-4 text-2xl font-bold">Attributes</h1>
 
   <p class="text-ab-dark-blue mb-8 text-lg leading-relaxed">
-    Attributes let you customize code generation behavior per-organization or per-service. Generators declare which attributes they depend
-    on, and API Builder passes the matching values automatically.
+    Attributes customize what a generator produces. They come from two places: the spec itself, and the generator entries in your
+    <code class="rounded bg-gray-100 px-1.5 py-0.5">.api/config.pkl</code>.
   </p>
 
-  <!-- How They Work -->
+  <!-- In the spec -->
   <div class="mb-10">
-    <SectionHeading badge="⚙">How Attributes Work</SectionHeading>
+    <SectionHeading badge="1">In the Spec</SectionHeading>
     <div class="card">
-      <ul class="text-ab-dark-blue space-y-4">
-        <li>
-          <strong>Globally unique</strong> — Each attribute has a URL-friendly name and optional description.
-        </li>
-        <li>
-          <strong>Organization-level defaults</strong> — Set attribute values at the org level and they cascade to all applications in that organization.
-        </li>
-        <li>
-          <strong>Generator integration</strong> — A code generator declares the attribute names it depends on. API Builder sends matching values
-          when invoking the generator.
-        </li>
-      </ul>
+      <p class="text-ab-dark-blue mb-3">
+        Every declaration in api.json takes an <code class="rounded bg-gray-100 px-1.5 py-0.5">attributes</code> object: each key is an
+        attribute name and each value is a JSON object. A generator reads the attributes it knows and ignores the rest. For example, the
+        Play controller generator reads the service-level <code class="rounded bg-gray-100 px-1.5 py-0.5">controller</code> attribute:
+      </p>
+      <CodeBlock
+        class="mb-3"
+        code={`"attributes": {
+  "controller": {
+    "helpers": "myapp.controllers.MyControllerHelpers",
+    "require_auth": true
+  }
+}`}
+      />
+      <p class="text-ab-dark-blue text-sm">
+        See <a href="/doc/apiJson#attribute" class="text-ab-blue hover:text-ab-dark-blue underline">Attribute declaration</a> for the format
+        and <a href="/doc/auth" class="text-ab-blue hover:text-ab-dark-blue underline">Authentication</a> for the attributes an auth scheme carries.
+      </p>
     </div>
   </div>
 
-  <!-- Setting Attributes -->
+  <!-- In the config -->
   <div class="mb-10">
-    <SectionHeading badge="✦">Setting Attribute Values</SectionHeading>
+    <SectionHeading badge="2">In .api/config.pkl</SectionHeading>
     <div class="card">
-      <p class="text-ab-dark-blue mb-3">To configure attributes for your organization:</p>
-      <ol class="text-ab-dark-blue list-inside list-decimal space-y-2">
-        <li>Navigate to your organization</li>
-        <li>Click <strong>"Org Details"</strong> in the left nav</li>
-        <li>Select <strong>"Org Attributes"</strong></li>
-        <li>Set values for the attributes used by your generators</li>
-      </ol>
+      <p class="text-ab-dark-blue mb-3">
+        An application group's <code class="rounded bg-gray-100 px-1.5 py-0.5">attributes</code> are sent to each of its generators, and a
+        generator entry's own <code class="rounded bg-gray-100 px-1.5 py-0.5">attributes</code> are laid over them, key by key, for that
+        generator alone. <code class="rounded bg-gray-100 px-1.5 py-0.5">filter</code> is reserved: set the group's
+        <code class="rounded bg-gray-100 px-1.5 py-0.5">filter</code> field instead.
+      </p>
+      <CodeBlock
+        code={`applications = new Listing<AppGroup> {
+  new {
+    names { "my-api" }
+    generators = module.singleGenerator("elm_v2", "./src")
+    attributes = new Mapping<String, Any> {
+      ["http_request_params_global_variable"] = "community_id"
+    }
+  }
+}`}
+      />
     </div>
   </div>
 
   <!-- CTA -->
   <div class="mt-12 mb-8 text-center">
-    <p class="text-ab-dark-blue mb-4">See which generators support attributes.</p>
+    <p class="text-ab-dark-blue mb-4">See which generators read them.</p>
     <a href="/doc/generators" class="btn-primary inline-block">View Generators</a>
   </div>
 </div>

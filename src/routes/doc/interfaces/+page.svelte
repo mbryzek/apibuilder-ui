@@ -84,7 +84,7 @@
   "person": {
     "discriminator": "discriminator",
     "interfaces": ["person"],
-    "types": [
+    "variants": [
       { "type": "guest" }
     ]
   }
