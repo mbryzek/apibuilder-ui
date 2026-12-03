@@ -148,7 +148,7 @@ export interface LoginLinkRequestForm {
  * A sign-in code was asked for: the wait before this tenant takes another request for the same number. The same answer whether or not the number belongs to an account, so it says nothing about one.
  */
 export interface LoginPhoneCodeSent {
-  /** Seconds from this answer until another code for the same number is accepted; a request before then is refused with a 422. */
+  /** Seconds from this answer until another code for the same number is sent; a request before then gets this same answer and sends none, so the code already sent stays the one to enter. */
   resend_after_seconds: number;
 }
 
@@ -501,7 +501,7 @@ export const parameterBounds = {
 import { VoidResponse } from './generated-error-void-response.ts';
 import { UnauthorizedErrorResponse } from './generated-error-unauthorized-error-response.ts';
 import { ValidationErrorsResponse } from './generated-error-validation-errors-response.ts';
-import { ApiException, Util } from './generated-util.ts';
+import { ApiException, Util, getRequest } from './generated-util.ts';
 import type { ApiClientOptions } from './generated-util.ts';
 
 /**
@@ -743,10 +743,12 @@ export class ApiClient {
   private defaultHeaders: Record<string, string>;
   private timeoutMs: number | undefined;
   private fetchImpl: typeof fetch;
+  private envelope: boolean;
 
   /**
    * Accepts a bare base URL for backwards compatibility, or an options object carrying
-   * the headers every call should send, a request timeout, and a fetch implementation.
+   * the headers every call should send, a request timeout, a fetch implementation, and
+   * whether the server answers an enveloped GET.
    */
   constructor(options: string | ApiClientOptions) {
     const resolved: ApiClientOptions = typeof options === 'string' ? { baseUrl: options } : options;
@@ -755,6 +757,7 @@ export class ApiClient {
     this.timeoutMs = resolved.timeoutMs;
     const fetchImpl = resolved.fetch;
     this.fetchImpl = fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
+    this.envelope = resolved.envelope ?? false;
   }
 
   private async request(
@@ -764,10 +767,13 @@ export class ApiClient {
     headers: Record<string, string>,
     signal?: AbortSignal
   ): Promise<Response> {
-    const requestInit: RequestInit = {
-      ...init,
-      headers: { 'Content-Type': contentType, ...this.defaultHeaders, ...headers }
-    };
+    const allHeaders = { 'Content-Type': contentType, ...this.defaultHeaders, ...headers };
+    const target =
+      this.envelope && init.method === 'GET' ? getRequest(this.baseUrl, url, allHeaders) : { url, init: { ...init, headers: allHeaders } };
+    return this.send(target.url, target.init, signal);
+  }
+
+  private async send(url: string, requestInit: RequestInit, signal?: AbortSignal): Promise<Response> {
     if (this.timeoutMs === undefined) {
       return this.fetchImpl(url, { ...requestInit, signal: signal ?? null });
     }
