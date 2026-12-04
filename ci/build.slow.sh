@@ -21,7 +21,7 @@
 #
 # This repo's build needs no Docker, no registry credential and no session
 # database. Its unit tests read the screen budget record from platform with
-# `dev budgets show apibuilder-ui --json`, presenting the runner's identity, and
+# `dev budgets show mbryzek/apibuilder-ui --json`, presenting the runner's identity, and
 # exit 75, unmeasured, when platform does not answer. Nothing here declares what the build
 # needs: every runner is provisioned to build every repository (ISS-32381).
 #
