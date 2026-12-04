@@ -52,7 +52,7 @@
     "svelte-eslint-parser": "^1.10.1",
     "svelte-vitals": "0.56.1",
     "typescript": "~6.0.3",
-    "ui": "github:mbryzek/ui",
+    "ui": "git+https://git.idempotent.io/org/mbryzek/ui.git",
     "vite": "^8.3.8",
     "vitest": "^5.1.0",
     "wrangler": "^4.162.0"
