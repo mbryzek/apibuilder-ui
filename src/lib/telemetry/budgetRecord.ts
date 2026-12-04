@@ -14,14 +14,14 @@
  * The read is `dev budgets show <app> --json`, which presents this machine's runner identity, the
  * fleet token the record's screen reads answer. It is retried, and when platform still does not
  * answer the run exits 75, unmeasured (`rules/ci.test.steps.mdc`): never a pass, and never the
- * global budget standing in for the record. A run that names spec files, none of them a budget
- * spec, reads nothing.
+ * global budget standing in for the record. A run that names spec files, none of which calls
+ * `suiteRecord`, reads nothing; a filter that names no file is a pattern that may match one, and reads it.
  *
  * THE SUITE WRITES WHAT IT COUNTED, one file per shard, `ci-test-reports/screen-budget/<shard>.json`
  * ({@link ScreenBudgetCounts}): a full main build's counts lower a debt row to what the screen costs.
  */
 import { execFile } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inject } from 'vitest';
 import { budgetRecord, type BudgetRecord } from './budget';
@@ -98,8 +98,24 @@ const VALUED_FLAGS = new Set([
   '--outputFile'
 ]);
 
-/** Whether a vitest run with these arguments can run a budget spec: it names no spec files, or names one. */
-export function runsBudgetSpecs(argv: readonly string[]): boolean {
+/** A spec file's source, or null when `path` names no file (a vitest filter is a substring pattern). */
+export type SpecReader = (path: string) => string | null;
+
+const readSpec: SpecReader = (path) => {
+  try {
+    return statSync(path).isFile() ? readFileSync(path, 'utf8') : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Whether a vitest run with these arguments can run a spec that reads the record: it names no spec
+ * files, names a filter that is no file (a pattern that may match one), or names a file calling
+ * `suiteRecord`. A budget spec is known by that call, never by its file name: a route's spec of
+ * actions holds its screen to the record too.
+ */
+export function runsBudgetSpecs(argv: readonly string[], read: SpecReader = readSpec): boolean {
   const filters: string[] = [];
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]!;
@@ -107,14 +123,23 @@ export function runsBudgetSpecs(argv: readonly string[]): boolean {
       if (VALUED_FLAGS.has(arg)) i += 1;
     } else if (!['run', 'watch', 'dev', 'related'].includes(arg) && !/(^|\/)vitest(\.m?js)?$/.test(arg)) filters.push(arg);
   }
-  return filters.length === 0 || filters.some((filter) => /budget/i.test(filter));
+  return (
+    filters.length === 0 ||
+    filters.some((filter) => {
+      const source = read(filter);
+      return source === null || source.includes('suiteRecord(');
+    })
+  );
 }
 
 /** The vitest global setup that reads `app`'s record and provides it to every spec, or exits 75. */
-export function budgetRecordSetup(app: string, options: ReadOptions & { argv?: readonly string[]; exit?: (code: number) => never } = {}) {
+export function budgetRecordSetup(
+  app: string,
+  options: ReadOptions & { argv?: readonly string[]; read?: SpecReader; exit?: (code: number) => never } = {}
+) {
   return async (project: { provide: (key: 'screenBudgetRecord', value: unknown) => void }): Promise<void> => {
-    const { argv = process.argv.slice(2), exit = (code: number) => process.exit(code) } = options;
-    if (!runsBudgetSpecs(argv)) return;
+    const { argv = process.argv.slice(2), read = readSpec, exit = (code: number) => process.exit(code) } = options;
+    if (!runsBudgetSpecs(argv, read)) return;
     const answer = await readBudgetRecord(app, options);
     if (answer === null) {
       console.error(

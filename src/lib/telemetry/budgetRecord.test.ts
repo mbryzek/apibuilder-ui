@@ -55,19 +55,48 @@ describe('budgetRecordSetup', () => {
     await expect(setup({ provide: () => undefined })).rejects.toThrow(`exit ${UNMEASURED}`);
   });
 
-  it('reads nothing for a run of spec files none of which is a budget spec', async () => {
+  it('reads nothing for a run of spec files none of which calls suiteRecord', async () => {
     const run = runner();
-    await budgetRecordSetup('hoa-app', { run, argv: ['run', 'src/lib/date.test.ts'] })({ provide: () => undefined });
+    await budgetRecordSetup('hoa-app', { run, argv: ['run', 'src/lib/date.test.ts'], read: specs })({ provide: () => undefined });
     expect(run.asked).toEqual([]);
+  });
+
+  it('reads the record for a named spec that calls suiteRecord, whatever its name', async () => {
+    const provided: unknown[] = [];
+    const run = runner({ ok: true, stdout: JSON.stringify(ROWS) });
+    await budgetRecordSetup('hoa-app', { run, argv: ['run', 'src/routes/inbox/bulk.test.ts'], read: specs })({
+      provide: (_, value) => provided.push(value)
+    });
+    expect(provided).toEqual([ROWS]);
   });
 });
 
+// The call a budget spec makes, assembled so this file is not read as one when a run names it.
+const CALLS_RECORD = ['suite', "Record('hoa-app')"].join('');
+
+// The spec files the runs below name, by path; any other path names no file.
+const SPECS: Record<string, string> = {
+  'src/routes/screenBudgets.test.ts': `const budgets = ${CALLS_RECORD};`,
+  'src/routes/inbox/bulk.test.ts': `const budgets = ${CALLS_RECORD};`,
+  'src/lib/date.test.ts': "import { describe } from 'vitest';"
+};
+const specs = (path: string) => SPECS[path] ?? null;
+
 describe('runsBudgetSpecs', () => {
   it('reads the spec filters of a vitest run', () => {
-    expect(runsBudgetSpecs(['run', '--passWithNoTests', '--reporter=junit'])).toBe(true);
-    expect(runsBudgetSpecs(['run', 'src/routes/screenBudgets.test.ts'])).toBe(true);
-    expect(runsBudgetSpecs(['run', '-t', 'lean', 'src/lib/date.test.ts'])).toBe(false);
-    expect(runsBudgetSpecs(['run', 'src/lib/date.test.ts'])).toBe(false);
+    expect(runsBudgetSpecs(['run', '--passWithNoTests', '--reporter=junit'], specs)).toBe(true);
+    expect(runsBudgetSpecs(['run', 'src/routes/screenBudgets.test.ts'], specs)).toBe(true);
+    expect(runsBudgetSpecs(['run', '-t', 'lean', 'src/lib/date.test.ts'], specs)).toBe(false);
+    expect(runsBudgetSpecs(['run', 'src/lib/date.test.ts'], specs)).toBe(false);
+  });
+
+  it('knows a budget spec by its call to suiteRecord, not by its name', () => {
+    expect(runsBudgetSpecs(['run', 'src/routes/inbox/bulk.test.ts'], specs)).toBe(true);
+    expect(runsBudgetSpecs(['run', 'src/lib/date.test.ts', 'src/routes/inbox/bulk.test.ts'], specs)).toBe(true);
+  });
+
+  it('reads the record for a filter that names no file, which may match a budget spec', () => {
+    expect(runsBudgetSpecs(['run', 'inbox'], specs)).toBe(true);
   });
 });
 
