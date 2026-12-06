@@ -7,11 +7,12 @@
  *     // the vitest config (vite.config.ts or vitest.config.ts)
  *     test: { globalSetup: ['src/lib/test/budgetRecord.setup.ts'] }
  *     // src/lib/test/budgetRecord.setup.ts
- *     export default budgetRecordSetup('hoa-app');
+ *     export default budgetRecordSetup('mbryzek/hoa-app');
  *     // the suite
  *     const record = suiteRecord('hoa-app');
  *
- * The read is `dev budgets show <app> --json`, which presents this machine's runner identity, the
+ * The setup takes the repository in full (`dev budgets show` refuses a bare name, DES-53970) and the
+ * suite the app. The read is `dev budgets show <repository> --json`, which presents this machine's runner identity, the
  * fleet token the record's screen reads answer. It is retried, and when platform still does not
  * answer the run exits 75, unmeasured (`rules/ci.test.steps.mdc`): never a pass, and never the
  * global budget standing in for the record. A run that names spec files, none of which calls
