@@ -141,12 +141,23 @@ interface ClientConnection {
   asOrganization?: unknown;
 }
 
+/**
+ * QUIC's initial round-trip estimate (RFC 9002 `kInitialRtt`), what a connection reports before it
+ * has sampled one. Cloudflare passes it through as `clientQuicRtt`, so a 333 is no measurement:
+ * read as one, it bills a view's server stall to the client's network (ISS-182466).
+ */
+const QUIC_INITIAL_RTT_MS = 333;
+
+/** A round trip, in whole ms, when it is a positive finite number; null otherwise. */
+function wholeMs(rtt: unknown): number | null {
+  return typeof rtt === 'number' && Number.isFinite(rtt) && rtt > 0 ? Math.round(rtt) : null;
+}
+
 /** The round trip of `cf`, in whole ms: the larger of TCP's and QUIC's, null when neither was measured. */
 function measuredRtt(cf: ClientConnection | undefined): number | null {
-  const rtts = [cf?.clientTcpRtt, cf?.clientQuicRtt].filter(
-    (rtt): rtt is number => typeof rtt === 'number' && Number.isFinite(rtt) && rtt > 0
-  );
-  return rtts.length === 0 ? null : Math.round(Math.max(...rtts));
+  const quic = wholeMs(cf?.clientQuicRtt);
+  const rtts = [wholeMs(cf?.clientTcpRtt), quic === QUIC_INITIAL_RTT_MS ? null : quic].filter((rtt) => rtt !== null);
+  return rtts.length === 0 ? null : Math.max(...rtts);
 }
 
 /**

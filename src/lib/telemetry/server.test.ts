@@ -111,6 +111,14 @@ describe('the client round trip', () => {
     expect(clientRttOf({ cf: { clientTcpRtt: 0, clientQuicRtt: 0 } })).toBeNull();
     expect(clientRttOf({ cf: { clientTcpRtt: 'slow', clientQuicRtt: -1 } })).toBeNull();
   });
+
+  it("reads QUIC's unsampled initial estimate as no measurement", () => {
+    expect(clientRttOf({ cf: { clientTcpRtt: 0, clientQuicRtt: 333 } })).toBeNull();
+    expect(clientRttOf({ cf: { clientTcpRtt: 18, clientQuicRtt: 333 } })).toBe(18);
+    expect(clientRttOf({ cf: { clientTcpRtt: 333, clientQuicRtt: 0 } })).toBe(333);
+    expect(clientRttOf({ cf: { clientTcpRtt: 0, clientQuicRtt: 333.4 } })).toBeNull();
+    expect(clientRttOf({ cf: { clientTcpRtt: 0, clientQuicRtt: 334 } })).toBe(334);
+  });
 });
 
 describe("the client's marks", () => {
