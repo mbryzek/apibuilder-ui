@@ -123,6 +123,21 @@ describe('/_telemetry', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('refuses a post carrying no sec-fetch-site header', async () => {
+    const { fetch, config } = door();
+    const event = post(JSON.stringify(half));
+    event.request.headers.delete('sec-fetch-site');
+    expect((await telemetryHandler(config)(event)).status).toBe(403);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the newest windows when the table is full, rather than forgetting every address', () => {
+    const limiter = new PostLimiter(1, 60_000, () => 0);
+    for (let i = 0; i < 10_000; i++) limiter.admit(`a${i}`);
+    limiter.admit('fresh');
+    expect(limiter.admit('a9999')).toBe(false);
+  });
+
   it('hands the post to waitUntil where the platform has one', async () => {
     const { config } = door();
     const waitUntil = vi.fn();

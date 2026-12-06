@@ -53,7 +53,12 @@ export class PostLimiter {
     for (const [address, window] of this.windows) {
       if (now - window.startedAt >= this.windowMs) this.windows.delete(address);
     }
-    if (this.windows.size >= MAX_TRACKED) this.windows.clear();
+    // Still full of live windows: drop the oldest-started ones, never every window at once, which
+    // would hand every address a fresh allowance.
+    for (const address of this.windows.keys()) {
+      if (this.windows.size < MAX_TRACKED) break;
+      this.windows.delete(address);
+    }
   }
 }
 
@@ -106,7 +111,7 @@ export function telemetryHandler(
 ): (event: TelemetryEvent) => Promise<Response> {
   return async (event) => {
     const site = event.request.headers.get('sec-fetch-site');
-    if (site !== null && site !== 'same-origin') return new Response(null, { status: 403 });
+    if (site !== 'same-origin') return new Response(null, { status: 403 });
     if (!limiter.admit(event.getClientAddress())) return new Response(null, { status: 429 });
     const text = await readCapped(event.request);
     if (text === null) return new Response(null, { status: 413 });
