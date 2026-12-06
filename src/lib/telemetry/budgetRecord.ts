@@ -23,7 +23,7 @@
  */
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, normalize } from 'node:path';
 import { inject } from 'vitest';
 import { budgetRecord, type BudgetRecord } from './budget';
 
@@ -110,11 +110,41 @@ const readSpec: SpecReader = (path) => {
   }
 };
 
+const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+const EXTENSIONS = ['', '.ts', '.js', '.svelte.ts', '/index.ts', '/index.js'];
+
+/** The module specifiers `source` imports that name a file of this repository: relative, `$lib/` and `#lib/`. */
+function localImports(file: string, source: string): string[] {
+  const found: string[] = [];
+  for (const match of source.matchAll(IMPORT_SPECIFIER)) {
+    const specifier = match[1]!;
+    if (specifier.startsWith('./') || specifier.startsWith('../')) found.push(normalize(join(dirname(file), specifier)));
+    else if (specifier.startsWith('$lib/') || specifier.startsWith('#lib/')) found.push(join('src/lib', specifier.slice(5)));
+  }
+  return found;
+}
+
+/** Whether the file at `path`, or any repository file it imports, transitively, calls `suiteRecord`; null when `path` is no file. */
+function reachesSuiteRecord(path: string, read: SpecReader, seen: Set<string> = new Set()): boolean | null {
+  if (seen.has(path)) return false;
+  seen.add(path);
+  const source = read(path);
+  if (source === null) return null;
+  if (source.includes('suiteRecord(')) return true;
+  return localImports(path, source).some((target) => {
+    for (const extension of EXTENSIONS) {
+      const found = reachesSuiteRecord(`${target}${extension}`, read, seen);
+      if (found !== null) return found;
+    }
+    return false;
+  });
+}
+
 /**
  * Whether a vitest run with these arguments can run a spec that reads the record: it names no spec
- * files, names a filter that is no file (a pattern that may match one), or names a file calling
- * `suiteRecord`. A budget spec is known by that call, never by its file name: a route's spec of
- * actions holds its screen to the record too.
+ * files, names a filter that is no file (a pattern that may match one), or names a file that calls
+ * `suiteRecord` itself or through a file it imports (a shared helper). A budget spec is known by
+ * that call, never by its file name: a route's spec of actions holds its screen to the record too.
  */
 export function runsBudgetSpecs(argv: readonly string[], read: SpecReader = readSpec): boolean {
   const filters: string[] = [];
@@ -124,13 +154,7 @@ export function runsBudgetSpecs(argv: readonly string[], read: SpecReader = read
       if (VALUED_FLAGS.has(arg)) i += 1;
     } else if (!['run', 'watch', 'dev', 'related'].includes(arg) && !/(^|\/)vitest(\.m?js)?$/.test(arg)) filters.push(arg);
   }
-  return (
-    filters.length === 0 ||
-    filters.some((filter) => {
-      const source = read(filter);
-      return source === null || source.includes('suiteRecord(');
-    })
-  );
+  return filters.length === 0 || filters.some((filter) => reachesSuiteRecord(filter, read) !== false);
 }
 
 /** The vitest global setup that reads `app`'s record and provides it to every spec, or exits 75. */

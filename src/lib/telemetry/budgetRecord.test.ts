@@ -78,7 +78,14 @@ const CALLS_RECORD = ['suite', "Record('hoa-app')"].join('');
 const SPECS: Record<string, string> = {
   'src/routes/screenBudgets.test.ts': `const budgets = ${CALLS_RECORD};`,
   'src/routes/inbox/bulk.test.ts': `const budgets = ${CALLS_RECORD};`,
-  'src/lib/date.test.ts': "import { describe } from 'vitest';"
+  'src/lib/date.test.ts': "import { describe } from 'vitest';",
+  'src/routes/people.test.ts': "import { holdScreenBudgets } from '$lib/test/screenBudgetSuite';",
+  'src/routes/rel.test.ts': "import { hold } from '../lib/test/viaHelper';",
+  'src/lib/test/screenBudgetSuite.ts': "import { x } from './inner';",
+  'src/lib/test/inner.ts': `const record = ${CALLS_RECORD};`,
+  'src/lib/test/viaHelper.ts': "import { hold } from './screenBudgetSuite';",
+  'src/lib/test/loopA.ts': "import './loopB';",
+  'src/lib/test/loopB.ts': "import './loopA';"
 };
 const specs = (path: string) => SPECS[path] ?? null;
 
@@ -93,6 +100,15 @@ describe('runsBudgetSpecs', () => {
   it('knows a budget spec by its call to suiteRecord, not by its name', () => {
     expect(runsBudgetSpecs(['run', 'src/routes/inbox/bulk.test.ts'], specs)).toBe(true);
     expect(runsBudgetSpecs(['run', 'src/lib/date.test.ts', 'src/routes/inbox/bulk.test.ts'], specs)).toBe(true);
+  });
+
+  it('follows the imports of a named file to a helper that calls suiteRecord', () => {
+    expect(runsBudgetSpecs(['run', 'src/routes/people.test.ts'], specs)).toBe(true);
+    expect(runsBudgetSpecs(['run', 'src/routes/rel.test.ts'], specs)).toBe(true);
+  });
+
+  it('reads nothing for a file whose imports never reach suiteRecord, cycles included', () => {
+    expect(runsBudgetSpecs(['run', 'src/lib/test/loopA.ts'], specs)).toBe(false);
   });
 
   it('reads the record for a filter that names no file, which may match a budget spec', () => {
