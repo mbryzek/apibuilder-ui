@@ -769,7 +769,9 @@ export class ApiClient {
   ): Promise<Response> {
     const allHeaders = { 'Content-Type': contentType, ...this.defaultHeaders, ...headers };
     const target =
-      this.envelope && init.method === 'GET' ? getRequest(this.baseUrl, url, allHeaders) : { url, init: { ...init, headers: allHeaders } };
+      this.envelope && init.method === 'GET'
+        ? getRequest(this.baseUrl, url, allHeaders)
+        : { url, init: { ...init, headers: allHeaders } };
     return this.send(target.url, target.init, signal);
   }
 
