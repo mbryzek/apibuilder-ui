@@ -423,11 +423,7 @@ export function httpEnvelope(pathAndQuery: string, headers: Record<string, strin
  * envelope's own request carries only its content type; the GET's headers, authentication included, travel
  * in its body. A URL not under `baseUrl` is never enveloped, since the envelope reaches only that server.
  */
-export function getRequest(
-  baseUrl: string,
-  url: string,
-  headers: Record<string, string>
-): { url: string; init: RequestInit } {
+export function getRequest(baseUrl: string, url: string, headers: Record<string, string>): { url: string; init: RequestInit } {
   if (url.length <= ENVELOPE_URL_LIMIT || !url.startsWith(baseUrl)) {
     return { url, init: { method: 'GET', headers } };
   }
