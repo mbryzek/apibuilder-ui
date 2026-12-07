@@ -1,6 +1,7 @@
 import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
-import { localWorkers } from './playwright/utils/workers';
+import { localWorkers } from '@mbryzek/sveltekit/playwright/workers';
+import { MAX_LOCAL_WORKERS } from './playwright/utils/workers';
 
 /**
  * Playwright Test Configuration for API Builder UI
@@ -64,7 +65,7 @@ export default defineConfig({
   // every other suite in the fleet already serializes against it for that reason. Off CI the count
   // is derived from this machine and capped: `playwright/utils/workers.ts` says what the cap is
   // measured against and why it is not a constant.
-  workers: process.env['CI'] ? 1 : localWorkers(os.availableParallelism()),
+  workers: process.env['CI'] ? 1 : localWorkers(os.availableParallelism(), MAX_LOCAL_WORKERS),
 
   reporter: [
     ['list'],

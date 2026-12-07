@@ -1,4 +1,4 @@
-import { ctx } from '#lib/telemetry/context.ts';
+import { ctx } from '@mbryzek/sveltekit/telemetry/context';
 import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
 import { apiBuilderClient } from '#lib/api/clients.ts';

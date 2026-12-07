@@ -1,4 +1,4 @@
-import { ctx } from '#lib/telemetry/context.ts';
+import { ctx } from '@mbryzek/sveltekit/telemetry/context';
 import type { PageServerLoad, Actions } from './$types';
 import { fail } from '@sveltejs/kit';
 import { handleApiCall, isApiError } from '#lib/api/error-handler.ts';

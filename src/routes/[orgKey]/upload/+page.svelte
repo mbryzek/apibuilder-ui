@@ -3,7 +3,7 @@
   import FormField from '#lib/components/FormField.svelte';
   import LoadErrorBanner from '#lib/components/LoadErrorBanner.svelte';
   import { invalidate } from '$app/navigation';
-  import { visibilityAwareInterval } from '#lib/utils/polling.ts';
+  import { visibilityAwareInterval } from '@mbryzek/sveltekit/utils/polling';
   import type { LoadError } from '#lib/api/load-error.ts';
   import type { Organization } from '#generated/com-bryzek-apibuilder.ts';
   import FormErrors from '#lib/components/FormErrors.svelte';

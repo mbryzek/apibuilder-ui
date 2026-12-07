@@ -1,4 +1,4 @@
-import { ctx } from '#lib/telemetry/context.ts';
+import { ctx } from '@mbryzek/sveltekit/telemetry/context';
 import type { Actions, PageServerLoad } from './$types';
 import { fail } from '@sveltejs/kit';
 import { linkOutcome } from 'ui/emailedLink/outcome.ts';

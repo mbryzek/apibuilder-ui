@@ -1,4 +1,4 @@
-import type { CallContext } from '#lib/telemetry/context.ts';
+import type { CallContext } from '@mbryzek/sveltekit/telemetry/context';
 import { generatorClient, type ClientOptions } from '#lib/api/clients.ts';
 import { handleApiCall, isApiError, type ApiResponse } from '#lib/api/error-handler.ts';
 import { parameterBounds, type Generator } from '#generated/com-bryzek-apibuilder-generator.ts';

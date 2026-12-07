@@ -1,5 +1,5 @@
-import { ctx, later } from '#lib/telemetry/context.ts';
-import { screenViewId } from '#lib/telemetry/server.ts';
+import { ctx, later } from '@mbryzek/sveltekit/telemetry/context';
+import { screenViewId } from '@mbryzek/sveltekit/telemetry/server';
 import type { LayoutServerLoad } from './$types';
 import { takeFlash } from '#lib/server/flash.ts';
 import { loadMyOrgs } from '#lib/server/my-orgs.ts';

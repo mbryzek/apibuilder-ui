@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fixedRecord } from '#lib/telemetry/budget.ts';
-import { expectWithinBudget } from '#lib/telemetry/testing.ts';
-import { ctx } from '#lib/telemetry/context.ts';
+import { fixedRecord } from '@mbryzek/sveltekit/testing/budget';
+import { expectWithinBudget } from '@mbryzek/sveltekit/testing/telemetry';
+import { ctx } from '@mbryzek/sveltekit/telemetry/context';
 import { apiBuilderClient, getSessionHeaders } from '#lib/api/clients.ts';
 import { error, redirect } from '@sveltejs/kit';
+import { unearnedEnd, unexpectedEnd } from '@mbryzek/sveltekit/testing/screenBudget';
 import {
   answer,
   answerWith,
@@ -16,9 +17,7 @@ import {
   resetOf,
   routeLoads,
   routeOfPage,
-  stubTable,
-  unearnedEnd,
-  unexpectedEnd
+  stubTable
 } from './screenBudget.ts';
 
 type Rows = { length: number; [Symbol.iterator](): Iterator<unknown> };

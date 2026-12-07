@@ -4,8 +4,8 @@
  * membership requests, and that read is the banner's own later part, never the list's load.
  */
 import { describe, expect, it } from 'vitest';
-import { expectWithinBudget } from '#lib/telemetry/testing.ts';
-import { suiteRecord } from '#lib/telemetry/budgetRecord.ts';
+import { expectWithinBudget } from '@mbryzek/sveltekit/testing/telemetry';
+import { suiteRecord } from '@mbryzek/sveltekit/testing/budgetRecord';
 import { answer, hardLoad, hardLoadEvent, routeLoads } from '#lib/test-support/screenBudget.ts';
 import { membership, organization } from '#lib/test-support/fixtures.ts';
 import { MembershipRole, type OrganizationDetail } from '#generated/com-bryzek-apibuilder.ts';

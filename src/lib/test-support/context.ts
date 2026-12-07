@@ -1,5 +1,5 @@
-import type { CallContext } from '#lib/telemetry/context.ts';
-import { ViewRecorder } from '#lib/telemetry/recorder.ts';
+import type { CallContext } from '@mbryzek/sveltekit/telemetry/context';
+import { ViewRecorder } from '@mbryzek/sveltekit/telemetry/recorder';
 
 /**
  * A call context recording into a view nobody reports, for a unit test that calls a helper taking

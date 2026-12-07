@@ -11,7 +11,7 @@ import type { TenantSession } from '#generated/com-bryzek-platform.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 import { installBackendRequestFetch, runWithBackendRequest } from 'ui/server/request-id.ts';
 import { shellCtx } from '#lib/server/shellContext.ts';
-import { screenReportHandle } from '#lib/telemetry/server.ts';
+import { screenReportHandle } from '@mbryzek/sveltekit/telemetry/server';
 import { screenReport } from '#lib/server/screenReport.ts';
 
 // Every API call this app makes runs here on the server, so this is where its failures are

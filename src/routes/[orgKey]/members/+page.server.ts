@@ -1,5 +1,5 @@
-import { ctx } from '#lib/telemetry/context.ts';
-import type { CallContext } from '#lib/telemetry/context.ts';
+import { ctx } from '@mbryzek/sveltekit/telemetry/context';
+import type { CallContext } from '@mbryzek/sveltekit/telemetry/context';
 import type { PageServerLoad, Actions } from './$types';
 import { fail } from '@sveltejs/kit';
 import { apiBuilderClient, getSessionHeaders } from '#lib/api/clients.ts';

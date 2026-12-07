@@ -1,4 +1,4 @@
-import { ctx } from '#lib/telemetry/context.ts';
+import { ctx } from '@mbryzek/sveltekit/telemetry/context';
 import type { PageServerLoad, Actions } from './$types';
 import { redirect, fail } from '@sveltejs/kit';
 import { clients, getSessionHeaders } from '#lib/api/clients.ts';

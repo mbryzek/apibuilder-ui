@@ -1,18 +1,4 @@
 {
-  "extends": "$app/tsconfig",
-  "compilerOptions": {
-    "sourceMap": true,
-    "strict": true,
-    "exactOptionalPropertyTypes": true,
-    "noUncheckedIndexedAccess": true,
-    "noPropertyAccessFromIndexSignature": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "allowUnreachableCode": false,
-    "allowUnusedLabels": false,
-    "noImplicitOverride": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true
-  },
+  "extends": ["$app/tsconfig", "@mbryzek/sveltekit/tsconfig.json"],
   "include": ["src", "vite.config.ts", "playwright.config.ts"]
 }

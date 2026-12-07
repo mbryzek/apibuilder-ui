@@ -4,6 +4,6 @@
  * The read names the repository in full, since `dev budgets show` refuses a bare name (DES-53970);
  * each suite still keeps the rows of its app with `suiteRecord('apibuilder-ui')`.
  */
-import { budgetRecordSetup } from '#lib/telemetry/budgetRecord.ts';
+import { budgetRecordSetup } from '@mbryzek/sveltekit/testing/budgetRecord';
 
 export default budgetRecordSetup('mbryzek/apibuilder-ui');

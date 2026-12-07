@@ -29,20 +29,20 @@
  * A route whose loads read a query parameter its hard load did not carry fails, naming it: it was
  * measured on the branch that parameter's absence takes. Its `budgetStub.ts` names the value people
  * open it with in `search`, or a parameter read on purpose with no value in `bareParams`
- * (`#lib/test-support/screenQuery.ts`). ISS-80720
+ * (`@mbryzek/sveltekit/testing/screenQuery`). ISS-80720
  *
  * `SCREEN_BUDGET_MEASURE=<file>` measures instead of holding: every route runs against an unlimited
  * budget and its counts are written to the file, which is how a screen's cost is measured.
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
-import { expectWithinBudget, type BudgetRun } from '#lib/telemetry/testing.ts';
-import { unlimitedRecord } from '#lib/telemetry/budget.ts';
-import { ScreenBudgetCounts, suiteRecord } from '#lib/telemetry/budgetRecord.ts';
+import { expectWithinBudget, type BudgetRun } from '@mbryzek/sveltekit/testing/telemetry';
+import { unlimitedRecord } from '@mbryzek/sveltekit/testing/budget';
+import { ScreenBudgetCounts, suiteRecord } from '@mbryzek/sveltekit/testing/budgetRecord';
+import { describeThrown, unearnedEnd, unexpectedEnd } from '@mbryzek/sveltekit/testing/screenBudget';
 import {
   answer,
   answerWith,
-  describeThrown,
   emptyAnswer,
   hardLoad,
   hardLoadEvent,
@@ -51,11 +51,9 @@ import {
   routeLoads,
   routeOfPage,
   stubTable,
-  unearnedEnd,
-  unexpectedEnd,
   type ScreenStubModule
 } from '#lib/test-support/screenBudget.ts';
-import { unsetParameters, unsetParametersMessage } from '#lib/test-support/screenQuery.ts';
+import { unsetParameters, unsetParametersMessage } from '@mbryzek/sveltekit/testing/screenQuery';
 
 // `+page@<layout>.svelte` is a screen too, one that runs only the layouts down to the one it names.
 const pages = Object.keys(import.meta.glob(['/src/routes/**/+page.svelte', '/src/routes/**/+page@*.svelte']));

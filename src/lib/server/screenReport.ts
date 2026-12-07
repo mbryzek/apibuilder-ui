@@ -1,5 +1,5 @@
 import { OBS_REPORT_TOKEN } from '$app/env/private';
-import type { ScreenReportConfig } from '#lib/telemetry/server.ts';
+import type { ScreenReportConfig } from '@mbryzek/sveltekit/telemetry/server';
 
 /**
  * This app's screen report (DES-65431): where both halves of a screen view go.

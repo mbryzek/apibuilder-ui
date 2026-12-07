@@ -1,5 +1,5 @@
-import type { CallContext } from '#lib/telemetry/context.ts';
-import { ViewRecorder } from '#lib/telemetry/recorder.ts';
+import type { CallContext } from '@mbryzek/sveltekit/telemetry/context';
+import { ViewRecorder } from '@mbryzek/sveltekit/telemetry/recorder';
 
 /**
  * The context of a call the request hook makes for every request, before any screen view opens: the

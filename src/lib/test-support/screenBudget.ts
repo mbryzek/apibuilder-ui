@@ -32,8 +32,7 @@
  * stop early at a 404 or a redirect: it only adds a branch to the full run, never replaces it.
  * ISS-78653
  */
-import { isHttpError, isRedirect } from '@sveltejs/kit';
-import { readingUrl } from './screenQuery.ts';
+import { readingUrl } from '@mbryzek/sveltekit/testing/screenQuery';
 
 /** What a route's `budgetStub.ts` changes about its hard load, where the generic answer stops the load short of the page. */
 export interface ScreenStub {
@@ -355,40 +354,6 @@ export function hardLoadEvent(route: string, stub: ScreenStub = {}): HardLoadEve
   };
   return { event, read };
 }
-
-// dry-copy: sveltekit/screen-budget/unexpected-end — every copy of this region must match; `dev repo copies` checks it (ISS-80742)
-/** What a load threw, as a line naming it: a redirect's target, an error's status and message, an exception's first frame. */
-export function describeThrown(caught: unknown): string {
-  if (isRedirect(caught)) return `redirect ${caught.status} to ${caught.location}`;
-  if (isHttpError(caught)) return `error ${caught.status}: ${caught.body.message}`;
-  if (caught instanceof Error) {
-    const frame = caught.stack?.split('\n').find((line) => line.trim().startsWith('at '));
-    return `${caught.name}: ${caught.message}${frame ? ` (${frame.trim()})` : ''}`;
-  }
-  return String(caught);
-}
-
-/**
- * Why a route's run did not reach the end its scene declares, one line per reason, or none when it
- * did: a route ends without a throw, and a route whose own scene `redirects` ends in redirects alone,
- * at least one of them.
- */
-export function unexpectedEnd(thrown: unknown[], redirects = false): string[] {
-  if (!redirects) return thrown.map((caught) => `threw ${describeThrown(caught)}`);
-  if (thrown.length > 0) return thrown.filter((caught) => !isRedirect(caught)).map((caught) => `threw ${describeThrown(caught)}`);
-  return ['declares redirects in its budgetScene.ts but its load ended without one'];
-}
-/**
- * Why a `lean` or `empty` run ended somewhere its answer does not earn, one line per reason, or none
- * when it did: such a run may stop at a redirect or a 404 and need reach neither, and any other throw
- * (a 500, a TypeError on an empty list) cut short the very path the run exists to count.
- */
-export function unearnedEnd(thrown: unknown[]): string[] {
-  return thrown
-    .filter((caught) => !isRedirect(caught) && !(isHttpError(caught) && caught.status === 404))
-    .map((caught) => `threw ${describeThrown(caught)}`);
-}
-// dry-copy-end
 
 async function settle(run: () => unknown, thrown: unknown[]): Promise<Record<string, unknown>> {
   try {

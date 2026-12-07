@@ -1,4 +1,4 @@
-import type { CallContext } from '#lib/telemetry/context.ts';
+import type { CallContext } from '@mbryzek/sveltekit/telemetry/context';
 import { fail } from '@sveltejs/kit';
 import { handleApiCall, isApiError } from '#lib/api/error-handler.ts';
 import { actionFail } from '#lib/api/action-error.ts';

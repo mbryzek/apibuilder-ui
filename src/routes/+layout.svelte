@@ -8,7 +8,7 @@
   import type { MyOrgs } from '#lib/my-orgs.ts';
   import type { Snippet } from 'svelte';
   import { afterNavigate } from '$app/navigation';
-  import { registerScreenReport } from '#lib/telemetry/browser.ts';
+  import { registerScreenReport } from '@mbryzek/sveltekit/telemetry/browser';
 
   interface Props {
     data: { session?: PublicSession; myOrgs?: Promise<MyOrgs>; flash?: Flash; screenView?: string };

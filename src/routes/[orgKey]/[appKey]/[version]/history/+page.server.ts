@@ -1,4 +1,4 @@
-import { ctx, later, type CallContext } from '#lib/telemetry/context.ts';
+import { ctx, later, type CallContext } from '@mbryzek/sveltekit/telemetry/context';
 import type { PageServerLoad } from './$types';
 import { apiBuilderClient, getSessionHeaders } from '#lib/api/clients.ts';
 import { handleApiCall } from '#lib/api/error-handler.ts';
