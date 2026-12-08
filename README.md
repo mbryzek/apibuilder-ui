@@ -15,8 +15,8 @@ npm run dev            # http://localhost:5173
 Node `^24.16.0 || >=26.0.0`, declared in package.json `engines` and enforced for real: `.npmrc` sets
 `engine-strict=true`, so `npm ci` refuses to install outside that range — that is the gate, in CI
 and on a laptop alike. `.nvmrc` is a hint for a version manager on a developer's machine; nothing
-in the CI tooling reads it. Neither is hand-maintained guesswork — `src/node-version.test.ts` fails
-if the declared range admits a version the dependency tree rejects, or if `.nvmrc` falls outside it
+in the CI tooling reads it. Neither is hand-maintained guesswork — `nodeVersionSuite` in
+`src/repo-checks.test.ts` fails if the declared range admits a version the dependency tree rejects, or if `.nvmrc` falls outside it
 (ISS-2433).
 
 A development server talks to a platform API on `http://localhost:9300` (the default in
