@@ -32,7 +32,7 @@ function sentHeaders(): Record<string, string> {
 describe('handle', () => {
   it("stamps a backend call made during a render with the browser's address", async () => {
     await run(() => '203.0.113.7');
-    expect(sentHeaders()).toEqual({ session_id: 'sess-1', 'X-Worker-Client-IP': '203.0.113.7' });
+    expect(sentHeaders()).toEqual({ session_id: 'sess-1', 'X-Worker-Client-IP': '203.0.113.7', 'x-sent-at-ms': expect.any(String) });
   });
 
   it('stamps a Request, the form a client built with event.fetch reaches the global in', async () => {
@@ -50,6 +50,6 @@ describe('handle', () => {
       throw new Error('not available');
     });
     expect(await response.text()).toBe('ok');
-    expect(sentHeaders()).toEqual({ session_id: 'sess-1' });
+    expect(sentHeaders()).toEqual({ session_id: 'sess-1', 'x-sent-at-ms': expect.any(String) });
   });
 });
