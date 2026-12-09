@@ -549,8 +549,6 @@ export interface CreateTenantSessionLoginsOptions {
 export interface CreateTenantSessionSignupsOptions {
   tenantId: string;
   body: SignupForm;
-  inviteToken?: string;
-  heightCm?: number;
   headers?: Record<string, string>;
   signal?: AbortSignal;
 }
@@ -928,15 +926,7 @@ export class ApiClient {
 
   async createTenantSessionSignups(context: CallContext, params: CreateTenantSessionSignupsOptions): Promise<SessionState> {
     return context.recorder.call(context, 'POST /tenant/:tenant_id/session/signups', async (note) => {
-      const queryParts: string[] = [];
-      if (params.inviteToken !== undefined && params.inviteToken !== null) {
-        queryParts.push(`invite_token=${encodeURIComponent(params.inviteToken)}`);
-      }
-      if (params.heightCm !== undefined && params.heightCm !== null) {
-        queryParts.push(`height_cm=${encodeURIComponent(String(params.heightCm))}`);
-      }
-      const queryString = queryParts.length > 0 ? '?' + queryParts.join('&') : '';
-      const url = `${this.baseUrl}/tenant/${encodeURIComponent(params.tenantId)}/session/signups${queryString}`;
+      const url = `${this.baseUrl}/tenant/${encodeURIComponent(params.tenantId)}/session/signups`;
 
       const response = await this.request(
         url,
